@@ -31,6 +31,10 @@ app/build/
 .env
 secrets.properties
 
+# Logs and test artifacts
+*.log
+.kotlin/
+*.png
 
 builds/
 iosApp/build/

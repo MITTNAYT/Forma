@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -272,19 +273,25 @@ fun SoundscapePlayerSheet(
                         }
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isTimerActive) colors.accent else colors.accentSoft)
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                 .clickable {
                                     viewModel.setTimerMinutes(if (mins == 0) null else mins)
-                                }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = label,
-                                fontSize = 11.sp,
-                                fontWeight = if (isTimerActive) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isTimerActive) colors.onAccent else colors.textPrimary
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isTimerActive) colors.accent else colors.accentSoft)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isTimerActive) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isTimerActive) colors.onAccent else colors.textPrimary
+                                )
+                            }
                         }
                     }
                 }

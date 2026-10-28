@@ -12,9 +12,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -736,19 +738,24 @@ fun BehanceHabitCard(
                             }
                         }
 
-                        // "I slipped" subtle button
+                        // "I slipped" subtle button with 48dp minimum touch target
                         if (!isReadOnly) {
-                            Text(
-                                text = "I slipped",
-                                style = FormaTheme.typography.labelSmall,
-                                color = colors.textTertiary,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 11.sp,
+                            Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable { showSlipConfirmation = true }
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "I slipped",
+                                    style = FormaTheme.typography.labelSmall,
+                                    color = colors.textTertiary,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.sp
+                                )
+                            }
                         }
                     }
                 } else if (isWintering) {
@@ -784,13 +791,25 @@ fun BehanceHabitCard(
                         )
                     }
                 } else {
-                    // Build Habit: Animated Spring Toggle Checkbox with Spark Burst
+                    // Build Habit: Animated Spring Toggle Checkbox with Spark Burst & 48dp Touch Target
                     Box(
-                        modifier = Modifier.size(38.dp),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (isReadOnly) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onReadOnlyAttempt()
+                                } else {
+                                    handleToggleWithBurst()
+                                }
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         if (sparkProgress.value > 0f) {
-                            Canvas(modifier = Modifier.size(38.dp)) {
+                            Canvas(modifier = Modifier.size(48.dp)) {
                                 val center = Offset(size.width / 2f, size.height / 2f)
                                 val progress = sparkProgress.value
                                 val radius = 13.dp.toPx() + (progress * 9.dp.toPx())
@@ -822,15 +841,7 @@ fun BehanceHabitCard(
                                     width = 1.5.dp,
                                     color = if (localIsDone) cardAccent else colors.border.copy(alpha = 0.8f),
                                     shape = CircleShape
-                                )
-                                .clickable {
-                                    if (isReadOnly) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onReadOnlyAttempt()
-                                    } else {
-                                        handleToggleWithBurst()
-                                    }
-                                },
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             if (localIsDone) {
