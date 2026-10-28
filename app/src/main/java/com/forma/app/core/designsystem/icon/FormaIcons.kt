@@ -12,27 +12,38 @@ import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.DirectionsBike
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.DoNotDisturb
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Fastfood
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Icecream
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.LocalBar
 import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.SmokingRooms
 import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TrackChanges
@@ -88,6 +99,19 @@ object FormaIcons {
             "home", "house", "sanctuary" -> Icons.Rounded.Home
             "flag", "milestone" -> Icons.Rounded.Flag
             "bookmark", "save" -> Icons.Rounded.Bookmark
+            "shield", "defense", "protect" -> Icons.Rounded.Shield
+
+            // Breaking Bad Habits
+            "smoke", "vape", "cigarette", "tobacco", "nicotine" -> Icons.Rounded.SmokingRooms
+            "alcohol", "beer", "wine", "liquor", "cocktail" -> Icons.Rounded.LocalBar
+            "phone", "screen", "social", "scroll", "doomscroll", "instagram", "tiktok" -> Icons.Rounded.Smartphone
+            "sugar", "snack", "sweets", "candy", "fastfood", "junk" -> Icons.Rounded.Icecream
+            "spend", "shopping", "impulse", "buy", "cart", "money" -> Icons.Rounded.ShoppingCart
+            "latenight", "sleepless", "insomnia", "stayup" -> Icons.Rounded.NightsStay
+            "gaming", "game", "videogames", "console" -> Icons.Rounded.SportsEsports
+            "nail", "nailbiting", "urge", "impulse_control", "resist" -> Icons.Rounded.PanTool
+            "pause", "stop", "deflect" -> Icons.Rounded.DoNotDisturb
+
             else -> getVectorForTitle(key)
         }
     }
@@ -104,16 +128,28 @@ object FormaIcons {
     private fun getVectorForTitle(title: String): ImageVector {
         val t = title.lowercase()
         return when {
+            // Bad habits detection in titles
+            t.contains("smoke") || t.contains("vape") || t.contains("cigar") || t.contains("nicotine") -> Icons.Rounded.SmokingRooms
+            t.contains("drink") || t.contains("alcohol") || t.contains("beer") || t.contains("wine") -> Icons.Rounded.LocalBar
+            t.contains("phone") || t.contains("screen") || t.contains("scroll") || t.contains("social") -> Icons.Rounded.Smartphone
+            t.contains("sugar") || t.contains("snack") || t.contains("junk") || t.contains("candy") -> Icons.Rounded.Icecream
+            t.contains("spend") || t.contains("shop") || t.contains("buy") -> Icons.Rounded.ShoppingCart
+            t.contains("game") || t.contains("gaming") -> Icons.Rounded.SportsEsports
+            t.contains("late") || t.contains("night") -> Icons.Rounded.NightsStay
+            t.contains("nail") || t.contains("bite") || t.contains("urge") -> Icons.Rounded.PanTool
+            t.contains("quit") || t.contains("clean") || t.contains("zero") -> Icons.Rounded.Shield
+
+            // Good habits
             t.contains("code") || t.contains("dev") || t.contains("program") -> Icons.Rounded.Code
             t.contains("focus") || t.contains("deep") || t.contains("study") -> Icons.Rounded.Psychology
             t.contains("read") || t.contains("book") -> Icons.Rounded.MenuBook
-            t.contains("water") || t.contains("drink") || t.contains("hydrat") -> Icons.Rounded.WaterDrop
+            t.contains("water") || t.contains("hydrat") -> Icons.Rounded.WaterDrop
             t.contains("walk") || t.contains("step") -> Icons.Rounded.DirectionsWalk
             t.contains("run") || t.contains("jog") -> Icons.Rounded.DirectionsRun
             t.contains("gym") || t.contains("workout") || t.contains("fit") -> Icons.Rounded.FitnessCenter
             t.contains("meditat") || t.contains("zen") || t.contains("breathe") -> Icons.Rounded.SelfImprovement
             t.contains("write") || t.contains("journal") || t.contains("note") -> Icons.Rounded.Edit
-            t.contains("sleep") || t.contains("bed") || t.contains("night") -> Icons.Rounded.Bedtime
+            t.contains("sleep") || t.contains("bed") -> Icons.Rounded.Bedtime
             t.contains("sun") || t.contains("morning") -> Icons.Rounded.WbSunny
             t.contains("coffee") || t.contains("tea") -> Icons.Rounded.Coffee
             else -> Icons.Rounded.Spa
@@ -121,45 +157,69 @@ object FormaIcons {
     }
 
     /**
-     * Curated list of all 36+ categorized icons with friendly labels
+     * Categorized icon metadata with search keywords.
+     * Quadruple: (key, displayName, category, keywords)
      */
+    data class IconMeta(
+        val key: String,
+        val label: String,
+        val category: String,
+        val keywords: String
+    )
+
     val allIcons = listOf(
-        Triple("zen", "Meditation", "Mindfulness"),
-        Triple("spa", "Tranquil", "Mindfulness"),
-        Triple("sun", "Morning Sunlight", "Mindfulness"),
-        Triple("moon", "Night Rest", "Mindfulness"),
-        Triple("water", "Hydration", "Mindfulness"),
-        Triple("heart", "Wellness", "Mindfulness"),
+        // Break Habits
+        IconMeta("smoke", "Smoke & Vape", "Break Habits", "smoke vape cigarette tobacco nicotine puff"),
+        IconMeta("alcohol", "Alcohol & Drinking", "Break Habits", "alcohol drink beer wine liquor cocktail bar booze"),
+        IconMeta("phone", "Screen & Scrolling", "Break Habits", "screen phone doomscroll social instagram tiktok reels"),
+        IconMeta("sugar", "Sugar & Snacks", "Break Habits", "sugar snack junk food sweets dessert candy soda"),
+        IconMeta("spend", "Impulse Spending", "Break Habits", "spend shopping money impulse purchase cart shopping"),
+        IconMeta("latenight", "Late Night Sleep", "Break Habits", "late night stay up sleepless bedtime revenge bedtime"),
+        IconMeta("gaming", "Excessive Gaming", "Break Habits", "gaming video games console playstation xbox steam"),
+        IconMeta("nail", "Nail Biting & Ticks", "Break Habits", "nail biting fidget urge impulse nervous tick"),
+        IconMeta("shield", "Clean Streak Shield", "Break Habits", "shield protect clean armor safe boundaries"),
 
-        Triple("deepwork", "Deep Focus", "Productivity"),
-        Triple("code", "Code / Dev", "Productivity"),
-        Triple("target", "Goal Focus", "Productivity"),
-        Triple("work", "Work Session", "Productivity"),
-        Triple("edit", "Journal / Writing", "Productivity"),
-        Triple("lightbulb", "Idea / Creation", "Productivity"),
-        Triple("pin", "Quick Intention", "Productivity"),
-        Triple("event", "Event / Plan", "Productivity"),
-        Triple("flag", "Milestone", "Productivity"),
-        Triple("sparkles", "AI Synthesis", "Productivity"),
+        // Mindfulness
+        IconMeta("zen", "Meditation", "Mindfulness", "meditation zen breath breathe peace calm"),
+        IconMeta("spa", "Tranquil", "Mindfulness", "spa leaf tranquil relax peaceful"),
+        IconMeta("sun", "Morning Sunlight", "Mindfulness", "sun sunlight morning sunrise rise day wake"),
+        IconMeta("moon", "Night Rest", "Mindfulness", "moon night rest bed sleep dream evening"),
+        IconMeta("water", "Hydration", "Mindfulness", "water drink hydrate bottle glass healthy"),
+        IconMeta("heart", "Wellness", "Mindfulness", "heart love wellness health self care empathy"),
 
-        Triple("workout", "Strength Fitness", "Active"),
-        Triple("run", "Running / Cardio", "Active"),
-        Triple("walk", "Mindful Walk", "Active"),
-        Triple("bike", "Cycling", "Active"),
-        Triple("fire", "High Intensity", "Active"),
+        // Productivity
+        IconMeta("deepwork", "Deep Focus", "Productivity", "focus brain think deepwork study mental intellect"),
+        IconMeta("code", "Code / Dev", "Productivity", "code dev developer programming software computer tech"),
+        IconMeta("target", "Goal Focus", "Productivity", "target goal aim objective mission precision"),
+        IconMeta("work", "Work Session", "Productivity", "work office career business job task"),
+        IconMeta("edit", "Journal / Writing", "Productivity", "edit write note journal pen diary paper document"),
+        IconMeta("lightbulb", "Idea / Creation", "Productivity", "lightbulb idea brainstorm inspire invent insight"),
+        IconMeta("pin", "Quick Intention", "Productivity", "pin notice memo reminder urgent board"),
+        IconMeta("event", "Event / Plan", "Productivity", "event calendar schedule appointment plan date"),
+        IconMeta("flag", "Milestone", "Productivity", "flag milestone victory stage achievement marker"),
+        IconMeta("sparkles", "AI Synthesis", "Productivity", "sparkles magic flow clean refine ai special"),
 
-        Triple("book", "Reading Book", "Learning"),
-        Triple("school", "Study / Course", "Learning"),
-        Triple("timer", "Pomodoro Time", "Learning"),
-        Triple("alarm", "Scheduled Alarm", "Learning"),
+        // Active
+        IconMeta("workout", "Strength Fitness", "Active", "workout gym weights muscle lift fitness train"),
+        IconMeta("run", "Running / Cardio", "Active", "run jog sprint cardio marathon endurance"),
+        IconMeta("walk", "Mindful Walk", "Active", "walk step stroll pace fresh air"),
+        IconMeta("bike", "Cycling", "Active", "bike cycling ride bicycle pedal trail"),
+        IconMeta("fire", "High Intensity", "Active", "fire flame burn heat high energy intensity streak"),
 
-        Triple("coffee", "Coffee Break", "Lifestyle"),
-        Triple("tea", "Tea Ritual", "Lifestyle"),
-        Triple("food", "Mindful Meal", "Lifestyle"),
-        Triple("home", "Sanctuary / Home", "Lifestyle"),
-        Triple("music", "Music / Listening", "Lifestyle"),
-        Triple("brush", "Art & Design", "Lifestyle"),
-        Triple("star", "Special Ritual", "Lifestyle")
+        // Learning
+        IconMeta("book", "Reading Book", "Learning", "book read novel chapter library literature"),
+        IconMeta("school", "Study / Course", "Learning", "school study academy college education course lecture"),
+        IconMeta("timer", "Pomodoro Time", "Learning", "timer stopwatch interval countdown pomodoro session"),
+        IconMeta("alarm", "Scheduled Alarm", "Learning", "alarm clock wake bell alert chime"),
+
+        // Lifestyle
+        IconMeta("coffee", "Coffee Break", "Lifestyle", "coffee espresso roast brew latte cup"),
+        IconMeta("tea", "Tea Ritual", "Lifestyle", "tea matcha herbal cup brew green tea"),
+        IconMeta("food", "Mindful Meal", "Lifestyle", "food meal eat dinner lunch cooking breakfast chef nutrition"),
+        IconMeta("home", "Sanctuary / Home", "Lifestyle", "home house sanctuary living room dwell room"),
+        IconMeta("music", "Music / Listening", "Lifestyle", "music audio melody song listen headphones"),
+        IconMeta("brush", "Art & Design", "Lifestyle", "brush art draw paint design sketch aesthetic"),
+        IconMeta("star", "Special Ritual", "Lifestyle", "star favorite highlight golden special prized")
     )
 }
 

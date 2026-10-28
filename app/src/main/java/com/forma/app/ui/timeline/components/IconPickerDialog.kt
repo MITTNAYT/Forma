@@ -1,5 +1,6 @@
-﻿package com.forma.app.ui.timeline.components
+package com.forma.app.ui.timeline.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,16 +14,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,15 +43,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import com.forma.app.core.designsystem.motion.formaPressEffect
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.forma.app.core.designsystem.FormaTheme
 import com.forma.app.core.designsystem.icon.FormaIcon
 import com.forma.app.core.designsystem.icon.FormaIcons
+import com.forma.app.core.designsystem.motion.formaPressEffect
 
 /**
  * Zen Color Palette for tasks, rituals, and icons.
@@ -64,6 +73,16 @@ val ZenColorPalette = listOf(
     Pair("#495057", "Charcoal")
 )
 
+private val Categories = listOf(
+    "All",
+    "Break Habits",
+    "Mindfulness",
+    "Productivity",
+    "Active",
+    "Learning",
+    "Lifestyle"
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun IconPickerDialog(
@@ -75,7 +94,12 @@ fun IconPickerDialog(
 ) {
     val colors = FormaTheme.colors
     val haptic = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+
     var activeColorHex by remember { mutableStateOf(selectedColor) }
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("All") }
+
     val activeColor = if (!activeColorHex.isNullOrBlank()) {
         try {
             Color(android.graphics.Color.parseColor(activeColorHex))
@@ -84,6 +108,20 @@ fun IconPickerDialog(
         }
     } else {
         colors.accent
+    }
+
+    // Filter icons based on category and search query
+    val filteredIcons = remember(searchQuery, selectedCategory) {
+        val q = searchQuery.trim().lowercase()
+        FormaIcons.allIcons.filter { icon ->
+            val matchesCategory = selectedCategory == "All" || icon.category.equals(selectedCategory, ignoreCase = true)
+            val matchesQuery = q.isEmpty() ||
+                icon.label.lowercase().contains(q) ||
+                icon.key.lowercase().contains(q) ||
+                icon.keywords.lowercase().contains(q) ||
+                icon.category.lowercase().contains(q)
+            matchesCategory && matchesQuery
+        }
     }
 
     ModalBottomSheet(
@@ -124,15 +162,15 @@ fun IconPickerDialog(
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(colors.surfaceVariant)
+                        .background(colors.surfaceVariant.copy(alpha = 0.7f))
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
+                        contentDescription = "Close icon picker",
                         tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -161,7 +199,7 @@ fun IconPickerDialog(
                 val isThemePicked = activeColorHex.isNullOrBlank()
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(colors.accent)
                         .border(
@@ -181,7 +219,7 @@ fun IconPickerDialog(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = "Theme Accent",
                             tint = colors.onAccent,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -196,7 +234,7 @@ fun IconPickerDialog(
 
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(c)
                             .border(
@@ -216,18 +254,126 @@ fun IconPickerDialog(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = name,
                                 tint = Color.White,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // 2. Icon Grid with Live Color Tint
+            // 2. Search Field
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surfaceVariant.copy(alpha = 0.6f))
+                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "Search icon",
+                        tint = colors.textTertiary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (searchQuery.isEmpty()) {
+                            Text(
+                                text = "Search icons (e.g. smoke, water, focus)...",
+                                style = FormaTheme.typography.bodyMedium,
+                                color = colors.textTertiary,
+                                fontSize = 14.sp
+                            )
+                        }
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            textStyle = FormaTheme.typography.bodyMedium.copy(
+                                color = colors.textPrimary,
+                                fontSize = 14.sp
+                            ),
+                            cursorBrush = SolidColor(activeColor),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear search",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 3. Category Filter Chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Categories.forEach { category ->
+                    val isSelected = selectedCategory == category
+                    val chipBg by animateColorAsState(
+                        targetValue = if (isSelected) activeColor else colors.surfaceVariant.copy(alpha = 0.5f),
+                        label = "category_chip_bg"
+                    )
+                    val chipText = if (isSelected) Color.White else colors.textSecondary
+
+                    Box(
+                        modifier = Modifier
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(17.dp))
+                            .background(chipBg)
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) activeColor else colors.border.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(17.dp)
+                            )
+                            .formaPressEffect(targetScale = 0.94f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                selectedCategory = category
+                            }
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = category,
+                            style = FormaTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = chipText,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // 4. Icon Grid
             Text(
-                text = "CHOOSE EMBLEM",
+                text = "AVAILABLE EMBLEMS (${filteredIcons.size})",
                 style = FormaTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = colors.textTertiary,
@@ -237,46 +383,76 @@ fun IconPickerDialog(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FormaIcons.allIcons.forEach { (iconKey, label, category) ->
-                    val isSelected = selectedIcon.equals(iconKey, ignoreCase = true)
+            if (filteredIcons.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No matching emblems found",
+                        style = FormaTheme.typography.bodyMedium,
+                        color = colors.textTertiary
+                    )
+                }
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    filteredIcons.forEach { iconMeta ->
+                        val isSelected = selectedIcon.equals(iconMeta.key, ignoreCase = true)
 
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                if (isSelected) activeColor.copy(alpha = 0.22f)
-                                else colors.surfaceVariant.copy(alpha = 0.5f)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .width(68.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (isSelected) activeColor.copy(alpha = 0.18f)
+                                    else colors.surfaceVariant.copy(alpha = 0.4f)
+                                )
+                                .border(
+                                    width = if (isSelected) 1.8.dp else 1.dp,
+                                    color = if (isSelected) activeColor else colors.border.copy(alpha = 0.35f),
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .formaPressEffect(targetScale = 0.92f) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onIconSelected(iconMeta.key)
+                                    onColorSelected?.invoke(activeColorHex)
+                                    onDismiss()
+                                }
+                                .padding(vertical = 8.dp, horizontal = 4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                FormaIcon(
+                                    iconKey = iconMeta.key,
+                                    contentDescription = iconMeta.label,
+                                    tint = if (isSelected) activeColor else colors.textPrimary.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Text(
+                                text = iconMeta.label,
+                                style = FormaTheme.typography.labelSmall,
+                                color = if (isSelected) activeColor else colors.textSecondary,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                             )
-                            .border(
-                                width = if (isSelected) 1.8.dp else 1.dp,
-                                color = if (isSelected) activeColor else colors.border.copy(alpha = 0.4f),
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            .formaPressEffect(targetScale = 0.90f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onIconSelected(iconKey)
-                                onColorSelected?.invoke(activeColorHex)
-                                onDismiss()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        FormaIcon(
-                            iconKey = iconKey,
-                            contentDescription = label,
-                            tint = if (isSelected) activeColor else colors.textPrimary.copy(alpha = 0.85f),
-                            modifier = Modifier.size(24.dp)
-                        )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }

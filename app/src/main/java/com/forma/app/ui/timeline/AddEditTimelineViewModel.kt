@@ -62,7 +62,11 @@ data class AddEditTimelineUiState(
     val completed: Boolean = false,
     val isEditMode: Boolean = false,
     val isLoading: Boolean = false,
-    val isNegative: Boolean = false
+    val isNegative: Boolean = false,
+    val quitTimestamp: Long? = null,
+    val triggerNotes: String = "",
+    val replacementHabitId: String? = null,
+    val availableHabits: List<Habit> = emptyList()
 )
 
 sealed interface AddEditTimelineEvent {
@@ -101,6 +105,17 @@ class AddEditTimelineViewModel @Inject constructor(
 
         if (!itemId.isNullOrBlank()) {
             loadItem(itemId)
+        }
+        observeAvailableHabits()
+    }
+
+    private fun observeAvailableHabits() {
+        viewModelScope.launch {
+            habitRepository.getAllHabits(includeArchived = false).collect { list ->
+                _uiState.value = _uiState.value.copy(
+                    availableHabits = list.filter { !it.isNegative && it.id != _uiState.value.id }
+                )
+            }
         }
     }
 
@@ -171,7 +186,10 @@ class AddEditTimelineViewModel @Inject constructor(
                         subtasks = habit.subtasks,
                         isEditMode = true,
                         isLoading = false,
-                        isNegative = habit.isNegative
+                        isNegative = habit.isNegative,
+                        quitTimestamp = habit.quitTimestamp ?: habit.createdAt,
+                        triggerNotes = if (habit.isNegative) (habit.stackedCueText ?: "") else "",
+                        replacementHabitId = habit.stackedAfterHabitId
                     )
                 }
             }
@@ -181,8 +199,22 @@ class AddEditTimelineViewModel @Inject constructor(
     fun setIsNegative(negative: Boolean) {
         _uiState.value = _uiState.value.copy(
             isNegative = negative,
-            icon = if (negative && _uiState.value.icon == "target") "shield" else _uiState.value.icon
+            icon = if (negative && _uiState.value.icon == "target") "shield" else if (!negative && _uiState.value.icon == "shield") "target" else _uiState.value.icon,
+            quitTimestamp = if (negative && _uiState.value.quitTimestamp == null) System.currentTimeMillis() else _uiState.value.quitTimestamp,
+            reminderHour = if (negative && !_uiState.value.isEditMode && _uiState.value.reminderHour == 8) 21 else _uiState.value.reminderHour
         )
+    }
+
+    fun setQuitTimestamp(timestamp: Long) {
+        _uiState.value = _uiState.value.copy(quitTimestamp = timestamp)
+    }
+
+    fun setTriggerNotes(notes: String) {
+        _uiState.value = _uiState.value.copy(triggerNotes = notes)
+    }
+
+    fun setReplacementHabitId(habitId: String?) {
+        _uiState.value = _uiState.value.copy(replacementHabitId = habitId)
     }
 
     fun setCreationType(type: CreationType) {
@@ -320,6 +352,12 @@ class AddEditTimelineViewModel @Inject constructor(
 
                 val existingHabit = if (state.isEditMode) habitRepository.getHabitById(state.id).first() else null
 
+                val cueText = if (state.isNegative) {
+                    state.triggerNotes.trim().ifEmpty { null }
+                } else {
+                    state.stackedCueText.trim().ifEmpty { null }
+                }
+
                 val habit = Habit(
                     id = state.id,
                     name = state.title.trim(),
@@ -332,12 +370,13 @@ class AddEditTimelineViewModel @Inject constructor(
                     endDate = if (state.isIndefinite) null else state.endDate,
                     isIndefinite = state.isIndefinite,
                     reminderTimeMinutes = remMinutes,
-                    stackedCueText = state.stackedCueText.trim().ifEmpty { null },
+                    stackedCueText = cueText,
+                    stackedAfterHabitId = if (state.isNegative) state.replacementHabitId else null,
                     isWintering = state.isWintering,
                     updatedAt = System.currentTimeMillis(),
                     subtasks = state.subtasks,
                     isNegative = state.isNegative,
-                    quitTimestamp = if (state.isNegative) (existingHabit?.quitTimestamp ?: System.currentTimeMillis()) else null,
+                    quitTimestamp = if (state.isNegative) (state.quitTimestamp ?: existingHabit?.quitTimestamp ?: System.currentTimeMillis()) else null,
                     urgesDeflected = existingHabit?.urgesDeflected ?: 0
                 )
                 if (state.isEditMode) {
