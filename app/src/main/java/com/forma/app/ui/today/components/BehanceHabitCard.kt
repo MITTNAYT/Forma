@@ -620,7 +620,8 @@ fun BehanceHabitCard(
                                         color = colors.textSecondary,
                                         fontSize = 12.sp,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                 } else {
                                     Text(
@@ -629,7 +630,8 @@ fun BehanceHabitCard(
                                         color = colors.textSecondary,
                                         fontSize = 12.sp,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                 }
 
@@ -641,7 +643,8 @@ fun BehanceHabitCard(
                                         ),
                                         fontWeight = FontWeight.Medium,
                                         color = if (localIsDone) colors.textTertiary else cardAccent,
-                                        fontSize = 12.sp
+                                        fontSize = 12.sp,
+                                        maxLines = 1
                                     )
                                 }
                             }

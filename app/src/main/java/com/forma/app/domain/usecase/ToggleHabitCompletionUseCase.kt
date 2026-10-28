@@ -1,13 +1,17 @@
-﻿package com.forma.app.domain.usecase
+package com.forma.app.domain.usecase
 
+import android.content.Context
+import com.forma.app.core.widget.WidgetActionReceiver
 import com.forma.app.domain.model.HabitCompletion
 import com.forma.app.domain.repository.HabitRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
 
 class ToggleHabitCompletionUseCase @Inject constructor(
-    private val habitRepository: HabitRepository
+    private val habitRepository: HabitRepository,
+    @ApplicationContext private val context: Context
 ) {
     suspend operator fun invoke(habitId: String, date: String, currentlyCompleted: Boolean) {
         if (currentlyCompleted) {
@@ -22,6 +26,7 @@ class ToggleHabitCompletionUseCase @Inject constructor(
                 )
             )
         }
+        WidgetActionReceiver.refreshAllWidgets(context)
     }
 
     suspend operator fun invoke(habitId: String, date: String) {
@@ -30,4 +35,3 @@ class ToggleHabitCompletionUseCase @Inject constructor(
         invoke(habitId, date, isCompleted)
     }
 }
-

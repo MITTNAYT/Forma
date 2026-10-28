@@ -1,11 +1,9 @@
 package com.forma.app.core.widget
 
-import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import com.forma.app.R
+import androidx.glance.appwidget.updateAll
 import com.forma.app.core.audio.ZenFeedbackManager
 import com.forma.app.core.util.DateUtils
 import com.forma.app.domain.usecase.ToggleHabitCompletionUseCase
@@ -60,35 +58,14 @@ class WidgetActionReceiver : BroadcastReceiver() {
         const val EXTRA_DATE = "extra_date"
 
         fun refreshAllWidgets(context: Context) {
-            try {
-                val appWidgetManager = AppWidgetManager.getInstance(context)
-
-                // 1. Habit List Widget
-                val listComponent = ComponentName(context, HabitListWidgetProvider::class.java)
-                val listIds = appWidgetManager.getAppWidgetIds(listComponent)
-                appWidgetManager.notifyAppWidgetViewDataChanged(listIds, R.id.widget_habit_list_view)
-
-                // 2. Ensō Ring Widget
-                val ensoComponent = ComponentName(context, EnsoRingWidgetProvider::class.java)
-                val ensoIds = appWidgetManager.getAppWidgetIds(ensoComponent)
-                for (id in ensoIds) {
-                    EnsoRingWidgetProvider.updateAppWidget(context, appWidgetManager, id)
-                }
-
-                // 3. Habit Matrix Widget
-                val matrixComponent = ComponentName(context, HabitMatrixWidgetProvider::class.java)
-                val matrixIds = appWidgetManager.getAppWidgetIds(matrixComponent)
-                for (id in matrixIds) {
-                    HabitMatrixWidgetProvider.updateAppWidget(context, appWidgetManager, id)
-                }
-
-                // 4. Forma Hero Widget
-                val formaComponent = ComponentName(context, FormaWidgetProvider::class.java)
-                val formaIds = appWidgetManager.getAppWidgetIds(formaComponent)
-                for (id in formaIds) {
-                    FormaWidgetProvider.updateAppWidget(context, appWidgetManager, id)
-                }
-            } catch (_: Exception) { }
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    FormaGlanceWidget().updateAll(context)
+                    HabitListGlanceWidget().updateAll(context)
+                    EnsoRingGlanceWidget().updateAll(context)
+                    HabitMatrixGlanceWidget().updateAll(context)
+                } catch (_: Exception) {}
+            }
         }
 
         fun createToggleIntent(context: Context, habitId: String, date: String): Intent {

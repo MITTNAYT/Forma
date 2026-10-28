@@ -191,6 +191,14 @@ dependencies {
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
 
+    // Jetpack Glance AppWidget
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+
+    // Media3 (ExoPlayer & Session) for Soundscapes
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
+
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 

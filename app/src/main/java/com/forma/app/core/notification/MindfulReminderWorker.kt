@@ -1,4 +1,4 @@
-﻿package com.forma.app.core.notification
+package com.forma.app.core.notification
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,6 +24,7 @@ class MindfulReminderWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val reminderType = inputData.getString(KEY_REMINDER_TYPE) ?: TYPE_MORNING
         showReminderNotification(reminderType)
+        com.forma.app.core.widget.WidgetActionReceiver.refreshAllWidgets(context)
         return Result.success()
     }
 

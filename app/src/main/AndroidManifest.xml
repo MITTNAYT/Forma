@@ -96,9 +96,6 @@
                 android:resource="@xml/widget_habit_list_info" />
         </receiver>
 
-        <service
-            android:name=".core.widget.HabitListWidgetService"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <receiver
             android:name=".core.widget.WidgetActionReceiver"

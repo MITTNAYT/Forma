@@ -102,6 +102,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.forma.app.core.widget.WidgetActionReceiver.refreshAllWidgets(this)
         if (isLockEnabledCache) {
             if (backgroundTimestamp != 0L) {
                 val elapsedMs = System.currentTimeMillis() - backgroundTimestamp
