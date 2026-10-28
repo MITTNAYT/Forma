@@ -331,12 +331,19 @@ fun AddEditTimelineSheet(
 
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    // Title Input Field
+                    // Title Input Field Box (52dp height matching icon selector)
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
-                            .padding(horizontal = 4.dp),
+                            .height(52.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.surfaceVariant.copy(alpha = 0.45f))
+                            .border(
+                                1.dp,
+                                if (isTitleFocused) animatedAccent.copy(alpha = 0.6f) else colors.border.copy(alpha = 0.35f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         BasicTextField(
@@ -350,8 +357,8 @@ fun AddEditTimelineSheet(
                                 imeAction = ImeAction.Next
                             ),
                             textStyle = FormaTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp,
                                 platformStyle = PlatformTextStyle(includeFontPadding = false),
                                 color = colors.textPrimary,
                                 lineHeight = 20.sp
@@ -368,8 +375,8 @@ fun AddEditTimelineSheet(
                                         Text(
                                             text = if (uiState.isNegative) "e.g. Zero Sugar, Quit Vaping..." else "Name your daily habit...",
                                             style = FormaTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Normal,
+                                                fontSize = 15.sp,
                                                 platformStyle = PlatformTextStyle(includeFontPadding = false),
                                                 lineHeight = 20.sp
                                             ),

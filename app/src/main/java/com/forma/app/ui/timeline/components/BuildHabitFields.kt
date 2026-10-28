@@ -143,14 +143,14 @@ fun BuildHabitFields(
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .height(52.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(todBg)
                             .border(1.dp, todBorder, RoundedCornerShape(12.dp))
                             .formaPressEffect(targetScale = 0.93f) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onTimeOfDayChange(tod)
-                            }
-                            .padding(vertical = 10.dp),
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -205,14 +205,14 @@ fun BuildHabitFields(
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .height(52.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(energyBg)
                             .border(1.dp, energyBorder, RoundedCornerShape(12.dp))
                             .formaPressEffect(targetScale = 0.93f) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onEnergyLevelChange(energy)
-                            }
-                            .padding(vertical = 10.dp),
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -390,10 +390,10 @@ fun BuildHabitFields(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(52.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                        .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                        .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                        .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             showTimePicker = true
@@ -463,10 +463,10 @@ fun BuildHabitFields(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(52.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                    .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                    .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart
             ) {

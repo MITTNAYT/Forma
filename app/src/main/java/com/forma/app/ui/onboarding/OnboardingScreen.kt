@@ -39,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +61,7 @@ import com.forma.app.core.designsystem.component.FormaButtonStyle
 import com.forma.app.core.designsystem.component.FormaEmblem
 import com.forma.app.core.designsystem.icon.FormaIcon
 import com.forma.app.core.designsystem.motion.formaPressEffect
+import com.forma.app.ui.settings.components.SanctuaryWalkthroughSheet
 
 @Composable
 fun OnboardingScreen(
@@ -70,6 +73,16 @@ fun OnboardingScreen(
     val name by viewModel.name.collectAsState()
     val starterHabits by viewModel.starterHabits.collectAsState()
     val keyboardController = LocalSoftwareKeyboardController.current
+    var showInitialTour by remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    if (showInitialTour) {
+        SanctuaryWalkthroughSheet(
+            onDismiss = {
+                showInitialTour = false
+                viewModel.completeOnboarding(onOnboardingFinished)
+            }
+        )
+    }
 
     Scaffold(
         containerColor = colors.background
@@ -121,7 +134,7 @@ fun OnboardingScreen(
                             selectedCount = starterHabits.count { it.isSelected },
                             onBack = { viewModel.goToPreviousStep() },
                             onFinish = {
-                                viewModel.completeOnboarding(onOnboardingFinished)
+                                showInitialTour = true
                             }
                         )
                     }

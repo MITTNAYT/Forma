@@ -142,10 +142,10 @@ fun BreakHabitFields(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(52.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                    .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                    .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         showDatePicker = true
@@ -214,10 +214,10 @@ fun BreakHabitFields(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(52.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                    .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                    .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -316,7 +316,7 @@ fun BreakHabitFields(
                 val isNone = replacementHabitId == null
                 Box(
                     modifier = Modifier
-                        .height(38.dp)
+                        .height(44.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
                             if (isNone) accentColor.copy(alpha = 0.18f) else colors.surfaceVariant.copy(alpha = 0.5f)
@@ -347,7 +347,7 @@ fun BreakHabitFields(
                     val isSelected = replacementHabitId == habit.id
                     Box(
                         modifier = Modifier
-                            .height(38.dp)
+                            .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(
                                 if (isSelected) accentColor.copy(alpha = 0.18f) else colors.surfaceVariant.copy(alpha = 0.5f)
@@ -443,10 +443,10 @@ fun BreakHabitFields(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(52.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                        .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                        .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                        .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             showTimePicker = true

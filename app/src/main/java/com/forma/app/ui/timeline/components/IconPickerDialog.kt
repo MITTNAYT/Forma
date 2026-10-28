@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -43,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
@@ -397,56 +400,65 @@ fun IconPickerDialog(
                     )
                 }
             } else {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    filteredIcons.forEach { iconMeta ->
-                        val isSelected = selectedIcon.equals(iconMeta.key, ignoreCase = true)
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val itemWidth = ((maxWidth - 24.dp) / 4).coerceAtLeast(64.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        filteredIcons.forEach { iconMeta ->
+                            val isSelected = selectedIcon.equals(iconMeta.key, ignoreCase = true)
 
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .width(68.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    if (isSelected) activeColor.copy(alpha = 0.18f)
-                                    else colors.surfaceVariant.copy(alpha = 0.4f)
-                                )
-                                .border(
-                                    width = if (isSelected) 1.8.dp else 1.dp,
-                                    color = if (isSelected) activeColor else colors.border.copy(alpha = 0.35f),
-                                    shape = RoundedCornerShape(14.dp)
-                                )
-                                .formaPressEffect(targetScale = 0.92f) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onIconSelected(iconMeta.key)
-                                    onColorSelected?.invoke(activeColorHex)
-                                    onDismiss()
-                                }
-                                .padding(vertical = 8.dp, horizontal = 4.dp)
-                        ) {
-                            Box(
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
                                 modifier = Modifier
-                                    .size(48.dp),
-                                contentAlignment = Alignment.Center
+                                    .width(itemWidth)
+                                    .height(86.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (isSelected) activeColor.copy(alpha = 0.18f)
+                                        else colors.surfaceVariant.copy(alpha = 0.45f)
+                                    )
+                                    .border(
+                                        width = if (isSelected) 1.8.dp else 1.dp,
+                                        color = if (isSelected) activeColor else colors.border.copy(alpha = 0.35f),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .formaPressEffect(targetScale = 0.92f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onIconSelected(iconMeta.key)
+                                        onColorSelected?.invoke(activeColorHex)
+                                        onDismiss()
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 6.dp)
                             ) {
-                                FormaIcon(
-                                    iconKey = iconMeta.key,
-                                    contentDescription = iconMeta.label,
-                                    tint = if (isSelected) activeColor else colors.textPrimary.copy(alpha = 0.85f),
-                                    modifier = Modifier.size(24.dp)
+                                Box(
+                                    modifier = Modifier.size(38.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    FormaIcon(
+                                        iconKey = iconMeta.key,
+                                        contentDescription = iconMeta.label,
+                                        tint = if (isSelected) activeColor else colors.textPrimary.copy(alpha = 0.85f),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = iconMeta.label,
+                                    style = FormaTheme.typography.labelSmall,
+                                    color = if (isSelected) activeColor else colors.textSecondary,
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
-                            Text(
-                                text = iconMeta.label,
-                                style = FormaTheme.typography.labelSmall,
-                                color = if (isSelected) activeColor else colors.textSecondary,
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                            )
                         }
                     }
                 }

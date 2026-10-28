@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.TrackChanges
@@ -78,7 +79,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.forma.app.R
 import com.forma.app.core.designsystem.FormaTheme
 import com.forma.app.core.designsystem.motion.formaPressEffect
 import com.forma.app.domain.model.AuthState
@@ -185,448 +188,8 @@ fun SettingsScreen(
                 }
             }
 
-            // ═══════════════════════════════════════════════════════════
-            // ── 1. APPEARANCE ──────────────────────────────────────────
-            // ═══════════════════════════════════════════════════════════
-            item {
-                SettingsSectionHeader(
-                    label = "APPEARANCE",
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
-                )
-            }
-            item {
-                SettingsCard {
-                    // Display Mode
-                    Text(
-                        text = "Display Mode",
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surfaceVariant)
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        listOf(
-                            Triple(DarkModeOption.LIGHT, "Light", Icons.Rounded.LightMode),
-                            Triple(DarkModeOption.DARK, "Dark", Icons.Rounded.DarkMode),
-                            Triple(DarkModeOption.SYSTEM, "Auto", Icons.Rounded.PhoneAndroid)
-                        ).forEach { (option, label, icon) ->
-                            val isSelected = darkModeOption == option
-                            val bg by animateColorAsState(
-                                targetValue = if (isSelected) colors.accent else Color.Transparent,
-                                label = "mode_bg"
-                            )
-                            val fg by animateColorAsState(
-                                targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
-                                label = "mode_fg"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(38.dp)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(bg)
-                                    .formaPressEffect(targetScale = 0.94f) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.setDarkModeOption(option)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = fg,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = label,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = fg,
-                                        fontSize = 12.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Colour Palette
-                    Text(
-                        text = "Colour Palette",
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    val paletteMeta = listOf(
-                        Triple(PaletteFamily.MATCHA_OAT, "Matcha & Oat",
-                            listOf(Color(0xFF4E6542), Color(0xFFEDF3EB))),
-                        Triple(PaletteFamily.COFFEE_CREAM, "Espresso & Cream",
-                            listOf(Color(0xFF5A3926), Color(0xFFD4BFA8))),
-                        Triple(PaletteFamily.TERRACOTTA_SAND, "Terracotta & Sand",
-                            listOf(Color(0xFFC58A24), Color(0xFFFBF3E0))),
-                        Triple(PaletteFamily.LAVENDER_MILK, "Lavender & Chamomile",
-                            listOf(Color(0xFF5E548E), Color(0xFFEDE9F5))),
-                        Triple(PaletteFamily.MONOCHROME, "Monochrome",
-                            listOf(Color(0xFF1E211E), Color(0xFFF0F2EE)))
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        paletteMeta.forEach { (palette, name, swatches) ->
-                            val isChosen = paletteFamily == palette
-                            val cardBg by animateColorAsState(
-                                targetValue = if (isChosen) colors.accentSoft else colors.surfaceVariant.copy(alpha = 0.5f),
-                                label = "pal_card_bg"
-                            )
-                            val borderColor = if (isChosen) colors.accent else colors.border.copy(alpha = 0.5f)
-
-                            Box(
-                                modifier = Modifier
-                                    .width(160.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(cardBg)
-                                    .border(if (isChosen) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
-                                    .formaPressEffect(targetScale = 0.94f) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.setPaletteFamily(palette)
-                                    }
-                                    .padding(12.dp)
-                            ) {
-                                Column {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(24.dp)
-                                                    .clip(CircleShape)
-                                                    .background(swatches[0])
-                                                    .border(1.5.dp, colors.surface, CircleShape)
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(24.dp)
-                                                    .clip(CircleShape)
-                                                    .background(swatches[1])
-                                                    .border(1.5.dp, colors.surface, CircleShape)
-                                            )
-                                        }
-
-                                        if (isChosen) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(18.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.accent),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Check,
-                                                    contentDescription = null,
-                                                    tint = colors.onAccent,
-                                                    modifier = Modifier.size(11.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.height(10.dp))
-
-                                    Text(
-                                        text = name,
-                                        style = FormaTheme.typography.bodySmall,
-                                        fontWeight = if (isChosen) FontWeight.Bold else FontWeight.SemiBold,
-                                        color = if (isChosen) colors.textPrimary else colors.textSecondary,
-                                        fontSize = 12.5.sp,
-                                        lineHeight = 16.sp,
-                                        maxLines = 2,
-                                        softWrap = true
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    SettingsDivider(indent = 0.dp)
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Haptics Row
-                    SettingsToggleRow(
-                        icon = Icons.Rounded.Vibration,
-                        title = "Haptics",
-                        subtitle = "Subtle tactile feedback on touch & completion",
-                        checked = hapticsEnabled,
-                        onCheckedChange = { hapticsEnabled = it }
-                    )
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-
-            // ═══════════════════════════════════════════════════════════
-            // ── 2. REMINDERS ───────────────────────────────────────────
-            // ═══════════════════════════════════════════════════════════
-            item {
-                SettingsSectionHeader(
-                    label = "REMINDERS",
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
-                )
-            }
-            item {
-                val deliveryStatus = remember(context) { viewModel.getNotificationDeliveryStatus() }
-                SettingsCard {
-                    // Delivery Status Alert if blocked
-                    deliveryStatus.blockerMessage?.let { blocker ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.accentSoft)
-                                .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                                .padding(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.WarningAmber,
-                                        contentDescription = null,
-                                        tint = colors.accent,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = blocker,
-                                        color = colors.textPrimary,
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(colors.accent)
-                                        .clickable {
-                                            if (!deliveryStatus.areNotificationsEnabled) {
-                                                viewModel.openNotificationSettings(context)
-                                            } else if (!deliveryStatus.canScheduleExactAlarms) {
-                                                viewModel.openExactAlarmSettings(context)
-                                            } else {
-                                                viewModel.openBatterySettings(context)
-                                            }
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                                ) {
-                                    Text(
-                                        text = "Fix",
-                                        fontWeight = FontWeight.Bold,
-                                        color = colors.onAccent,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-                        }
-                        SettingsDivider()
-                    }
-
-                    SettingsToggleRow(
-                        icon = Icons.Rounded.WbSunny,
-                        title = "Morning Nudge",
-                        subtitle = "8:00 AM daily intention reminder",
-                        checked = morningReminderEnabled,
-                        onCheckedChange = {
-                            morningReminderEnabled = it
-                            viewModel.toggleMorningReminder(context, it)
-                        }
-                    )
-                    SettingsDivider()
-                    SettingsToggleRow(
-                        icon = Icons.Rounded.Bedtime,
-                        title = "Evening Nudge",
-                        subtitle = "9:30 PM daily reflection reminder",
-                        checked = eveningReminderEnabled,
-                        onCheckedChange = {
-                            eveningReminderEnabled = it
-                            viewModel.toggleEveningReminder(context, it)
-                        }
-                    )
-                    SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.Rounded.NotificationsActive,
-                        title = "Send test notification",
-                        subtitle = "Verify sound, banner & action buttons",
-                        onClick = {
-                            viewModel.sendTestNotification()
-                            Toast.makeText(context, "Test notification dispatched", Toast.LENGTH_SHORT).show()
-                        }
-                    )
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-
-            // ═══════════════════════════════════════════════════════════
-            // ── 3. PRIVACY & DATA ─────────────────────────────────────
-            // ═══════════════════════════════════════════════════════════
-            item {
-                SettingsSectionHeader(
-                    label = "PRIVACY & DATA",
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
-                )
-            }
-            item {
-                SettingsCard {
-                    val activity = context as? androidx.fragment.app.FragmentActivity
-                    SettingsToggleRow(
-                        icon = Icons.Rounded.Shield,
-                        title = "Biometric Lock",
-                        subtitle = "Require fingerprint, face, or passcode to open Forma",
-                        checked = isBiometricLockEnabled,
-                        onCheckedChange = { targetState ->
-                            if (activity == null) return@SettingsToggleRow
-                            if (targetState) {
-                                when (viewModel.checkBiometricAvailability()) {
-                                    com.forma.app.core.security.BiometricAvailability.NO_HARDWARE -> {
-                                        biometricAlertMessage = "This device does not have biometric hardware."
-                                    }
-                                    com.forma.app.core.security.BiometricAvailability.NOT_ENROLLED -> {
-                                        showBiometricEnrollDialog = true
-                                    }
-                                    com.forma.app.core.security.BiometricAvailability.UNAVAILABLE -> {
-                                        Toast.makeText(context, "Biometrics are temporarily unavailable. Please try again.", Toast.LENGTH_SHORT).show()
-                                    }
-                                    com.forma.app.core.security.BiometricAvailability.AVAILABLE -> {
-                                        viewModel.requestToggleBiometricLock(activity, enable = true) { success, msg ->
-                                            if (success) {
-                                                Toast.makeText(context, "Biometric lock enabled", Toast.LENGTH_SHORT).show()
-                                            } else if (msg != "Cancelled") {
-                                                Toast.makeText(context, msg ?: "Authentication failed", Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                viewModel.requestToggleBiometricLock(activity, enable = false) { success, msg ->
-                                    if (success) {
-                                        Toast.makeText(context, "Biometric lock disabled", Toast.LENGTH_SHORT).show()
-                                    } else if (msg != "Cancelled") {
-                                        Toast.makeText(context, msg ?: "Authentication failed", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            }
-                        }
-                    )
-                    if (isBiometricLockEnabled) {
-                        SettingsDivider()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Auto-lock Delay",
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textPrimary,
-                                    fontSize = 14.sp
-                                )
-                                Text(
-                                    text = "Re-lock when in background",
-                                    color = colors.textSecondary,
-                                    fontSize = 11.sp
-                                )
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.surfaceVariant)
-                                    .padding(2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                listOf(
-                                    com.forma.app.domain.repository.LockTimeout.IMMEDIATELY to "Instant",
-                                    com.forma.app.domain.repository.LockTimeout.ONE_MINUTE to "1 min",
-                                    com.forma.app.domain.repository.LockTimeout.FIVE_MINUTES to "5 min"
-                                ).forEach { (timeout, label) ->
-                                    val isSelected = lockTimeout == timeout
-                                    val bg by animateColorAsState(if (isSelected) colors.accent else Color.Transparent, label = "timeout_bg")
-                                    val fg by animateColorAsState(if (isSelected) colors.onAccent else colors.textSecondary, label = "timeout_fg")
-                                    Box(
-                                        modifier = Modifier
-                                            .height(32.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(bg)
-                                            .clickable {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                viewModel.setLockTimeout(timeout)
-                                            }
-                                            .padding(horizontal = 10.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            color = fg,
-                                            fontSize = 11.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.AutoMirrored.Rounded.Article,
-                        title = "Export Journal",
-                        subtitle = "Markdown for Obsidian & Notion",
-                        onClick = { viewModel.exportMarkdown(context) }
-                    )
-                    SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.Rounded.Bookmark,
-                        title = "Export Encrypted Vault",
-                        subtitle = "AES-256 encrypted archive",
-                        onClick = { vaultDialogMode = VaultDialogMode.ENCRYPT_EXPORT }
-                    )
-                    SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.Rounded.TrackChanges,
-                        title = "Restore from Vault",
-                        subtitle = "Import encrypted backup",
-                        onClick = { vaultDialogMode = VaultDialogMode.DECRYPT_RESTORE }
-                    )
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-
-            // ═══════════════════════════════════════════════════════════
-            // ── 4. PRO & ACCOUNT ───────────────────────────────────────
+                        // ═══════════════════════════════════════════════════════════
+            // ── 1. PRO & ACCOUNT ───────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
             item {
                 SettingsSectionHeader(
@@ -831,6 +394,512 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
+// ═══════════════════════════════════════════════════════════
+            // ── 2. APPEARANCE ──────────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════
+            item {
+                SettingsSectionHeader(
+                    label = "APPEARANCE",
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+                )
+            }
+            item {
+                SettingsCard {
+                    // Display Mode
+                    Text(
+                        text = "Display Mode",
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                        fontSize = 14.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceVariant)
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        listOf(
+                            Triple(DarkModeOption.LIGHT, "Light", Icons.Rounded.LightMode),
+                            Triple(DarkModeOption.DARK, "Dark", Icons.Rounded.DarkMode),
+                            Triple(DarkModeOption.SYSTEM, "Auto", Icons.Rounded.PhoneAndroid)
+                        ).forEach { (option, label, icon) ->
+                            val isSelected = darkModeOption == option
+                            val bg by animateColorAsState(
+                                targetValue = if (isSelected) colors.accent else Color.Transparent,
+                                label = "mode_bg"
+                            )
+                            val fg by animateColorAsState(
+                                targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
+                                label = "mode_fg"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(bg)
+                                    .formaPressEffect(targetScale = 0.94f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.setDarkModeOption(option)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = fg,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = label,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = fg,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Colour Palette
+                    Text(
+                        text = "Colour Palette",
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                        fontSize = 14.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    val paletteMeta = listOf(
+                        Triple(PaletteFamily.MATCHA_OAT, "Matcha & Oat",
+                            listOf(Color(0xFF4E6542), Color(0xFFEDF3EB))),
+                        Triple(PaletteFamily.COFFEE_CREAM, "Espresso & Cream",
+                            listOf(Color(0xFF5A3926), Color(0xFFD4BFA8))),
+                        Triple(PaletteFamily.TERRACOTTA_SAND, "Terracotta & Sand",
+                            listOf(Color(0xFFC58A24), Color(0xFFFBF3E0))),
+                        Triple(PaletteFamily.LAVENDER_MILK, "Lavender & Chamomile",
+                            listOf(Color(0xFF5E548E), Color(0xFFEDE9F5))),
+                        Triple(PaletteFamily.MONOCHROME, "Monochrome",
+                            listOf(Color(0xFF1E211E), Color(0xFFF0F2EE)))
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        paletteMeta.forEach { (palette, name, swatches) ->
+                            val isChosen = paletteFamily == palette
+                            val cardBg by animateColorAsState(
+                                targetValue = if (isChosen) colors.accentSoft else colors.surfaceVariant.copy(alpha = 0.5f),
+                                label = "pal_card_bg"
+                            )
+                            val borderColor = if (isChosen) colors.accent else colors.border.copy(alpha = 0.5f)
+
+                            Box(
+                                modifier = Modifier
+                                    .width(160.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(cardBg)
+                                    .border(if (isChosen) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
+                                    .formaPressEffect(targetScale = 0.94f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.setPaletteFamily(palette)
+                                    }
+                                    .padding(12.dp)
+                            ) {
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .clip(CircleShape)
+                                                    .background(swatches[0])
+                                                    .border(1.5.dp, colors.surface, CircleShape)
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .clip(CircleShape)
+                                                    .background(swatches[1])
+                                                    .border(1.5.dp, colors.surface, CircleShape)
+                                            )
+                                        }
+
+                                        if (isChosen) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(18.dp)
+                                                    .clip(CircleShape)
+                                                    .background(colors.accent),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = colors.onAccent,
+                                                    modifier = Modifier.size(11.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Text(
+                                        text = name,
+                                        style = FormaTheme.typography.bodySmall,
+                                        fontWeight = if (isChosen) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (isChosen) colors.textPrimary else colors.textSecondary,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 16.sp,
+                                        maxLines = 2,
+                                        softWrap = true
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    SettingsDivider(indent = 0.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Haptics Row
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.Vibration,
+                        title = "Haptics",
+                        subtitle = "Subtle tactile feedback on touch & completion",
+                        checked = hapticsEnabled,
+                        onCheckedChange = { hapticsEnabled = it }
+                    )
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            // ═══════════════════════════════════════════════════════════
+            // ── 3. NOTIFICATION BAR & REMINDERS ───────────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════
+            item {
+                SettingsSectionHeader(
+                    label = "NOTIFICATION BAR & REMINDERS",
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+                )
+            }
+            item {
+                val deliveryStatus = remember(context) { viewModel.getNotificationDeliveryStatus() }
+                SettingsCard {
+                    // Forma Branded Aesthetic Notification Bar Banner
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.accentSoft)
+                            .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.border, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_stat_leaf),
+                                    contentDescription = "Forma Logo",
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "Status Bar & Lockscreen",
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textPrimary,
+                                        fontSize = 14.sp
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(if (deliveryStatus.isFullyOptimal) colors.accent else colors.surfaceVariant)
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (deliveryStatus.isFullyOptimal) "ACTIVE" else "CHECK",
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (deliveryStatus.isFullyOptimal) colors.onAccent else colors.textTertiary,
+                                            fontSize = 8.5.sp,
+                                            letterSpacing = 0.5.sp
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "Forma crest and live action buttons in Android notification shade",
+                                    color = colors.textSecondary,
+                                    fontSize = 11.sp,
+                                    lineHeight = 14.sp
+                                )
+                            }
+                        }
+                    }
+                    SettingsDivider()
+                    // Delivery Status Alert if blocked
+                    deliveryStatus.blockerMessage?.let { blocker ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.accentSoft)
+                                .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                .padding(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.WarningAmber,
+                                        contentDescription = null,
+                                        tint = colors.accent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = blocker,
+                                        color = colors.textPrimary,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.accent)
+                                        .clickable {
+                                            if (!deliveryStatus.areNotificationsEnabled) {
+                                                viewModel.openNotificationSettings(context)
+                                            } else if (!deliveryStatus.canScheduleExactAlarms) {
+                                                viewModel.openExactAlarmSettings(context)
+                                            } else {
+                                                viewModel.openBatterySettings(context)
+                                            }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = "Fix",
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.onAccent,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                        SettingsDivider()
+                    }
+
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.WbSunny,
+                        title = "Morning Nudge",
+                        subtitle = "8:00 AM daily intention reminder",
+                        checked = morningReminderEnabled,
+                        onCheckedChange = {
+                            morningReminderEnabled = it
+                            viewModel.toggleMorningReminder(context, it)
+                        }
+                    )
+                    SettingsDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.Bedtime,
+                        title = "Evening Nudge",
+                        subtitle = "9:30 PM daily reflection reminder",
+                        checked = eveningReminderEnabled,
+                        onCheckedChange = {
+                            eveningReminderEnabled = it
+                            viewModel.toggleEveningReminder(context, it)
+                        }
+                    )
+                    SettingsDivider()
+                    SettingsTapRow(
+                        icon = Icons.Rounded.NotificationsActive,
+                        title = "Send test notification",
+                        subtitle = "Verify sound, banner & action buttons",
+                        onClick = {
+                            viewModel.sendTestNotification()
+                            Toast.makeText(context, "Test notification dispatched", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            // ═══════════════════════════════════════════════════════════
+            // ── 4. PRIVACY & DATA ─────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════
+            item {
+                SettingsSectionHeader(
+                    label = "PRIVACY & DATA",
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+                )
+            }
+            item {
+                SettingsCard {
+                    val activity = context as? androidx.fragment.app.FragmentActivity
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.Shield,
+                        title = "Biometric Lock",
+                        subtitle = "Require fingerprint, face, or passcode to open Forma",
+                        checked = isBiometricLockEnabled,
+                        onCheckedChange = { targetState ->
+                            if (activity == null) return@SettingsToggleRow
+                            if (targetState) {
+                                when (viewModel.checkBiometricAvailability()) {
+                                    com.forma.app.core.security.BiometricAvailability.NO_HARDWARE -> {
+                                        biometricAlertMessage = "This device does not have biometric hardware."
+                                    }
+                                    com.forma.app.core.security.BiometricAvailability.NOT_ENROLLED -> {
+                                        showBiometricEnrollDialog = true
+                                    }
+                                    com.forma.app.core.security.BiometricAvailability.UNAVAILABLE -> {
+                                        Toast.makeText(context, "Biometrics are temporarily unavailable. Please try again.", Toast.LENGTH_SHORT).show()
+                                    }
+                                    com.forma.app.core.security.BiometricAvailability.AVAILABLE -> {
+                                        viewModel.requestToggleBiometricLock(activity, enable = true) { success, msg ->
+                                            if (success) {
+                                                Toast.makeText(context, "Biometric lock enabled", Toast.LENGTH_SHORT).show()
+                                            } else if (msg != "Cancelled") {
+                                                Toast.makeText(context, msg ?: "Authentication failed", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                viewModel.requestToggleBiometricLock(activity, enable = false) { success, msg ->
+                                    if (success) {
+                                        Toast.makeText(context, "Biometric lock disabled", Toast.LENGTH_SHORT).show()
+                                    } else if (msg != "Cancelled") {
+                                        Toast.makeText(context, msg ?: "Authentication failed", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+                        }
+                    )
+                    if (isBiometricLockEnabled) {
+                        SettingsDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Auto-lock Delay",
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.textPrimary,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    text = "Re-lock when in background",
+                                    color = colors.textSecondary,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surfaceVariant)
+                                    .padding(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                listOf(
+                                    com.forma.app.domain.repository.LockTimeout.IMMEDIATELY to "Instant",
+                                    com.forma.app.domain.repository.LockTimeout.ONE_MINUTE to "1 min",
+                                    com.forma.app.domain.repository.LockTimeout.FIVE_MINUTES to "5 min"
+                                ).forEach { (timeout, label) ->
+                                    val isSelected = lockTimeout == timeout
+                                    val bg by animateColorAsState(if (isSelected) colors.accent else Color.Transparent, label = "timeout_bg")
+                                    val fg by animateColorAsState(if (isSelected) colors.onAccent else colors.textSecondary, label = "timeout_fg")
+                                    Box(
+                                        modifier = Modifier
+                                            .height(32.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(bg)
+                                            .clickable {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.setLockTimeout(timeout)
+                                            }
+                                            .padding(horizontal = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = fg,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    SettingsDivider()
+                    SettingsTapRow(
+                        icon = Icons.AutoMirrored.Rounded.Article,
+                        title = "Export Journal",
+                        subtitle = "Markdown for Obsidian & Notion",
+                        onClick = { viewModel.exportMarkdown(context) }
+                    )
+                    SettingsDivider()
+                    SettingsTapRow(
+                        icon = Icons.Rounded.Bookmark,
+                        title = "Export Encrypted Vault",
+                        subtitle = "AES-256 encrypted archive",
+                        onClick = { vaultDialogMode = VaultDialogMode.ENCRYPT_EXPORT }
+                    )
+                    SettingsDivider()
+                    SettingsTapRow(
+                        icon = Icons.Rounded.TrackChanges,
+                        title = "Restore from Vault",
+                        subtitle = "Import encrypted backup",
+                        onClick = { vaultDialogMode = VaultDialogMode.DECRYPT_RESTORE }
+                    )
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+
             // ═══════════════════════════════════════════════════════════
             // ── 5. HELP & ABOUT ────────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
@@ -842,6 +911,13 @@ fun SettingsScreen(
             }
             item {
                 SettingsCard {
+                    SettingsTapRow(
+                        icon = Icons.Rounded.PlayArrow,
+                        title = "App Tour",
+                        subtitle = "Replay brief 4-step walkthrough",
+                        onClick = { showSanctuaryTour = true }
+                    )
+                    SettingsDivider()
                     SettingsTapRow(
                         icon = Icons.AutoMirrored.Rounded.HelpOutline,
                         title = "Help & Support",

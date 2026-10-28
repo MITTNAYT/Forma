@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -169,12 +170,25 @@ class NotificationHelper @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val largeIcon = try {
+            BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
+        } catch (_: Exception) {
+            null
+        }
+
         val builder = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_HABITS_ID)
             .setSmallIcon(R.drawable.ic_stat_leaf)
+            .setColor(0xFF4D6A42.toInt())
+            .setSubText("Forma")
             .setContentTitle(habitName)
             .setContentIntent(mainPendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+
+        if (largeIcon != null) {
+            builder.setLargeIcon(largeIcon)
+        }
 
         val snoozeIntent = Intent(context, HabitNotificationActionReceiver::class.java).apply {
             action = HabitNotificationActionReceiver.ACTION_SNOOZE
@@ -192,7 +206,13 @@ class NotificationHelper @Inject constructor(
 
         if (!isNegative) {
             // Build Habit
-            builder.setContentText("Time for your daily practice.")
+            val body = "Time for your daily practice. Mindful consistency builds momentum."
+            builder.setContentText(body)
+            builder.setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(body)
+                    .setSummaryText("Ritual Reminder")
+            )
 
             val completeIntent = Intent(context, HabitNotificationActionReceiver::class.java).apply {
                 action = HabitNotificationActionReceiver.ACTION_COMPLETE
@@ -212,7 +232,13 @@ class NotificationHelper @Inject constructor(
             builder.addAction(R.drawable.ic_stat_leaf, "Snooze 10m", snoozePendingIntent)
         } else {
             // Break Habit
-            builder.setContentText("Daily check-in: staying clean.")
+            val body = "Daily check-in: staying clean and present. Each clean day is a milestone."
+            builder.setContentText(body)
+            builder.setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(body)
+                    .setSummaryText("Break Habit Check-in")
+            )
 
             val cleanIntent = Intent(context, HabitNotificationActionReceiver::class.java).apply {
                 action = HabitNotificationActionReceiver.ACTION_STAYED_CLEAN
@@ -265,13 +291,29 @@ class NotificationHelper @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val largeIcon = try {
+            BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
+        } catch (_: Exception) {
+            null
+        }
+
         val notification = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_HABITS_ID)
             .setSmallIcon(R.drawable.ic_stat_leaf)
-            .setContentTitle("Forma Reminder Test")
+            .setColor(0xFF4D6A42.toInt())
+            .setSubText("Forma")
+            .setContentTitle("Forma • Sanctuary Reminder")
             .setContentText("Notifications and exact alarm delivery are functioning cleanly.")
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText("Notifications, soundscapes, and exact alarm cues are tuned and active. Your daily rituals are safely scheduled.")
+                    .setSummaryText("System Check")
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .apply {
+                if (largeIcon != null) setLargeIcon(largeIcon)
+            }
             .build()
 
         try {
@@ -291,13 +333,29 @@ class NotificationHelper @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val largeIcon = try {
+            BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
+        } catch (_: Exception) {
+            null
+        }
+
         val notification = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_TASKS_ID)
             .setSmallIcon(R.drawable.ic_stat_leaf)
+            .setColor(0xFF4D6A42.toInt())
+            .setSubText("Forma")
             .setContentTitle("Upcoming: $taskTitle")
             .setContentText("Starts at $timeText")
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText("Timeline task scheduled for $timeText. Take a mindful breath before beginning.")
+                    .setSummaryText("Timeline Task")
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .apply {
+                if (largeIcon != null) setLargeIcon(largeIcon)
+            }
             .build()
 
         try {

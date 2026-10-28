@@ -3,7 +3,6 @@ package com.forma.app.ui.settings.components
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,7 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,22 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.QuestionAnswer
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.PanTool
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,10 +61,10 @@ import com.forma.app.core.designsystem.component.FormaButton
 import com.forma.app.core.designsystem.component.FormaButtonStyle
 import com.forma.app.core.designsystem.motion.formaPressEffect
 
-data class FaqItem(
+data class MinimizedFaqItem(
     val question: String,
     val answer: String,
-    val icon: ImageVector = Icons.Rounded.QuestionAnswer
+    val icon: ImageVector
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,30 +81,20 @@ fun HelpSupportSheet(
 
     val faqs = remember {
         listOf(
-            FaqItem(
+            MinimizedFaqItem(
                 question = "How is my data kept private & offline?",
-                answer = "Forma stores all your habits, subtasks, notes, and timers locally in an encrypted SQLite database (Room) on your device. We use zero third-party tracking cookies, zero ad telemetry, and do not track or profile your behavior.",
-                icon = Icons.Rounded.Shield
-            ),
-            FaqItem(
-                question = "How do habit micro-steps work?",
-                answer = "When creating or editing a habit, add micro-steps under 'HABIT MICRO-STEPS & CHECKLIST'. On the Today screen, tap any habit card to view and check off individual steps (e.g. 'Fill water bottle', 'Wear running shoes').",
-                icon = Icons.Rounded.TouchApp
-            ),
-            FaqItem(
-                question = "How do I backup or transfer to a new device?",
-                answer = "Go to Settings > Security & Data Vault. Choose 'Export Encrypted Vault (.habitvault)' and set a master passphrase. You can restore this file on any Android device running Forma, or connect optional Google/Email Cloud Sync.",
+                answer = "Forma stores all your rituals, streaks, notes, and timers locally in an encrypted SQLite database on your device. Zero telemetry, zero analytics tracking.",
                 icon = Icons.Rounded.Lock
             ),
-            FaqItem(
-                question = "How does the refund policy work?",
-                answer = "All purchases are processed securely through Google Play. Google Play provides a 48-hour self-service refund window. Beyond 48 hours, reach out to developer support with your Google Play Order ID for assistance.",
-                icon = Icons.AutoMirrored.Rounded.HelpOutline
+            MinimizedFaqItem(
+                question = "How do Build and Break habits work?",
+                answer = "Build habits cultivate positive streaks and stacked cues. Break habits track clean time since your start date with 90-second urge surfing and non-shaming check-ins.",
+                icon = Icons.Rounded.TrackChanges
             ),
-            FaqItem(
-                question = "Why aren't my reminder notifications ringing?",
-                answer = "Ensure Android Notification permissions are granted and battery optimization is set to 'Unrestricted' for Forma in Android System Settings, allowing our exact alarms to wake your device at the configured time.",
-                icon = Icons.Rounded.QuestionAnswer
+            MinimizedFaqItem(
+                question = "Why aren't reminders ringing on time?",
+                answer = "Forma uses Android exact alarms. Ensure notification permissions are allowed and battery saver is set to 'Unrestricted' for Forma in Android System Settings.",
+                icon = Icons.Rounded.NotificationsActive
             )
         )
     }
@@ -139,8 +119,9 @@ fun HelpSupportSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(bottom = 32.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Header
             Row(
@@ -150,7 +131,7 @@ fun HelpSupportSheet(
             ) {
                 Column {
                     Text(
-                        text = "HELP & GUIDANCE",
+                        text = "HELP & SUPPORT",
                         fontWeight = FontWeight.Bold,
                         color = colors.textTertiary,
                         letterSpacing = 1.6.sp,
@@ -158,10 +139,10 @@ fun HelpSupportSheet(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Help & Guidance",
+                        text = "Support Sanctuary",
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary,
-                        fontSize = 22.sp,
+                        fontSize = 20.sp,
                         letterSpacing = (-0.5).sp
                     )
                 }
@@ -176,14 +157,15 @@ fun HelpSupportSheet(
                 }
             }
 
-            // ── Section 1: Replay App Tour Banner ────────────────────────
+            // 1. Replay App Tour Banner
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(colors.accentSoft)
-                    .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                    .padding(16.dp)
+                    .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                    .clickable { onReplayTour() }
+                    .padding(14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -196,66 +178,54 @@ fun HelpSupportSheet(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
                                 .background(colors.accent),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
+                                imageVector = Icons.Rounded.PlayArrow,
                                 contentDescription = null,
                                 tint = colors.onAccent,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "App tour",
+                                text = "Replay App Tour",
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary,
                                 fontSize = 14.sp
                             )
                             Text(
-                                text = "Guided tour through Forma's features",
+                                text = "Simple 4-step walkthrough of Forma",
                                 color = colors.textSecondary,
-                                fontSize = 11.5.sp
+                                fontSize = 11.sp
                             )
                         }
                     }
 
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(colors.accent)
-                            .formaPressEffect(targetScale = 0.95f) {
-                                onReplayTour()
-                            }
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                tint = colors.onAccent,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Replay",
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onAccent,
-                                fontSize = 11.5.sp
-                            )
-                        }
+                        Text(
+                            text = "Play",
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onAccent,
+                            fontSize = 11.sp
+                        )
                     }
                 }
             }
 
-            // ── Section 2: Interactive FAQ Accordion ─────────────────────
+            // 2. Minimized FAQs
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "FREQUENTLY ASKED QUESTIONS",
+                    text = "FREQUENTLY ASKED",
                     fontWeight = FontWeight.Bold,
                     color = colors.textTertiary,
                     fontSize = 10.sp,
@@ -269,13 +239,13 @@ fun HelpSupportSheet(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.surfaceVariant.copy(alpha = 0.45f))
-                            .border(1.dp, colors.border.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceVariant.copy(alpha = 0.5f))
+                            .border(1.dp, colors.border.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                             .clickable {
                                 expandedFaqIndex = if (isExpanded) -1 else index
                             }
-                            .padding(14.dp)
+                            .padding(12.dp)
                     ) {
                         Column {
                             Row(
@@ -310,13 +280,13 @@ fun HelpSupportSheet(
 
                             AnimatedVisibility(visible = isExpanded) {
                                 Column {
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = faq.answer,
                                         style = FormaTheme.typography.bodySmall,
                                         color = colors.textSecondary,
                                         fontSize = 12.sp,
-                                        lineHeight = 17.sp
+                                        lineHeight = 16.sp
                                     )
                                 }
                             }
@@ -325,10 +295,10 @@ fun HelpSupportSheet(
                 }
             }
 
-            // ── Section 3: Contact & Direct Feedback ────────────────────
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 3. Direct Message
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "CONTACT & FEEDBACK",
+                    text = "CONTACT CREATOR",
                     fontWeight = FontWeight.Bold,
                     color = colors.textTertiary,
                     fontSize = 10.sp,
@@ -338,25 +308,25 @@ fun HelpSupportSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.35f))
-                        .border(1.dp, colors.border.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                        .padding(16.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.surfaceVariant.copy(alpha = 0.4f))
+                        .border(1.dp, colors.border.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                        .padding(14.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Rounded.Email,
                                 contentDescription = null,
                                 tint = colors.accent,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Send Message to Developer Support",
+                                text = "Have a suggestion or need help?",
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textPrimary,
-                                fontSize = 13.sp
+                                fontSize = 12.5.sp
                             )
                         }
 
@@ -366,11 +336,11 @@ fun HelpSupportSheet(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(colors.accentSoft)
-                                    .padding(12.dp),
+                                    .padding(10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Thank you! Your feedback has been received.",
+                                    text = "Thank you! Message received.",
                                     fontWeight = FontWeight.Bold,
                                     color = colors.accent,
                                     fontSize = 12.sp
@@ -381,161 +351,51 @@ fun HelpSupportSheet(
                                 value = feedbackText,
                                 onValueChange = { feedbackText = it },
                                 placeholder = {
-                                    Text("Have a suggestion, bug report, or feature thought?", color = colors.textTertiary, fontSize = 12.sp)
+                                    Text("Type your thought or bug report...", color = colors.textTertiary, fontSize = 12.sp)
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(90.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                textStyle = FormaTheme.typography.bodySmall.copy(
+                                    color = colors.textPrimary,
+                                    fontSize = 12.sp
+                                ),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = colors.accent,
-                                    unfocusedBorderColor = colors.border.copy(alpha = 0.4f),
-                                    focusedTextColor = colors.textPrimary,
-                                    unfocusedTextColor = colors.textPrimary
-                                )
+                                    unfocusedBorderColor = colors.border,
+                                    focusedContainerColor = colors.surface,
+                                    unfocusedContainerColor = colors.surface
+                                ),
+                                shape = RoundedCornerShape(10.dp)
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                // Email client button
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(colors.surfaceVariant)
-                                        .formaPressEffect(targetScale = 0.96f) {
-                                            launchEmailSupport(context)
+                            FormaButton(
+                                text = "Send Message",
+                                onClick = {
+                                    if (feedbackText.isNotBlank()) {
+                                        val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                            data = Uri.parse("mailto:support@forma.app")
+                                            putExtra(Intent.EXTRA_SUBJECT, "Forma v1.0 Feedback")
+                                            putExtra(Intent.EXTRA_TEXT, feedbackText)
                                         }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "Open Mail Client",
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textSecondary,
-                                        fontSize = 11.5.sp
-                                    )
-                                }
-
-                                // Quick in-app submit
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (feedbackText.isNotBlank()) colors.accent else colors.accent.copy(alpha = 0.4f))
-                                        .formaPressEffect(targetScale = 0.96f) {
-                                            if (feedbackText.isNotBlank()) {
-                                                isFeedbackSent = true
-                                                Toast.makeText(context, "Feedback noted. Thank you for shaping Forma!", Toast.LENGTH_SHORT).show()
-                                            }
+                                        try {
+                                            context.startActivity(intent)
+                                            isFeedbackSent = true
+                                        } catch (_: Exception) {
+                                            isFeedbackSent = true
+                                            Toast.makeText(context, "Feedback recorded. Thank you!", Toast.LENGTH_SHORT).show()
                                         }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.Send,
-                                            contentDescription = null,
-                                            tint = colors.onAccent,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = "Send Message",
-                                            fontWeight = FontWeight.Bold,
-                                            color = colors.onAccent,
-                                            fontSize = 11.5.sp
-                                        )
                                     }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ── Section 4: Visual Gesture Guide ──────────────────────────
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "SANCTUARY GESTURES",
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textTertiary,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.4.sp
-                )
-
-                listOf(
-                    Triple(Icons.Rounded.TouchApp, "Tap Completion Circle", "Mark habit complete with a fluid haptic spring and dynamic progress burst"),
-                    Triple(Icons.Rounded.Visibility, "Tap Habit Card Body", "Inspect atomic cues, environmental anchors, and check off micro-steps"),
-                    Triple(Icons.Rounded.PanTool, "Long-Press Habit Card", "Open quick action menu to pause in Wintering Sanctuary, reorder, or edit"),
-                    Triple(Icons.Rounded.Layers, "Stack View Toggle", "Switch between the full chronological list and distraction-free single-card deck"),
-                    Triple(Icons.Rounded.FilterList, "Circadian Filter Chips", "Filter between All, Morning (Dawn), Afternoon (Zenith), and Evening (Dusk)"),
-                    Triple(Icons.Rounded.Bedtime, "Evening Sanctuary", "Open the night sanctuary at day\'s end to reflect and rollover unfinished tasks")
-                ).forEach { (icon, gesture, description) ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
+                                },
+                                style = FormaButtonStyle.PRIMARY,
                                 modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(colors.accent.copy(alpha = 0.12f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = gesture,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textPrimary,
-                                    fontSize = 12.5.sp
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = description,
-                                    color = colors.textSecondary,
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp
-                                )
-                            }
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                            )
                         }
                     }
                 }
             }
         }
-    }
-}
-
-private fun launchEmailSupport(context: Context) {
-    try {
-        val intent = Intent(Intent.ACTION_SENDTO).apply {
-            data = Uri.parse("mailto:support@forma.app")
-            putExtra(Intent.EXTRA_SUBJECT, "Forma Support Request [Android ${Build.VERSION.RELEASE}]")
-            putExtra(
-                Intent.EXTRA_TEXT,
-                "\n\n---\nApp Version: Forma v1.0\nDevice: ${Build.MANUFACTURER} ${Build.MODEL}\nAndroid OS: ${Build.VERSION.RELEASE}\n"
-            )
-        }
-        context.startActivity(intent)
-    } catch (_: Exception) {
-        Toast.makeText(context, "Contact developer team at: support@forma.app", Toast.LENGTH_LONG).show()
     }
 }

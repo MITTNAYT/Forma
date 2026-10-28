@@ -40,8 +40,8 @@ enum class SoundscapeTrack(
     FOREST_DAWN("forest_dawn", "Forest at Dawn", "Distant birds & light wind in leaves", "spa", "bed_forest_dawn", "accent_chimes"),
     DEEP_ROOM("deep_room", "Quiet Room Tone", "Low, spacious, tranquil hum", "air", "bed_deep_room", null),
     STREAM("stream", "Gentle Stream", "Water flowing peacefully over stones", "water", "bed_stream", null),
-    SINGING_BOWL("singing_bowl", "Tibetan Singing Bowl", "Resonant singing bowl strikes", "notifications_active", null, "accent_bowl_strikes"),
-    ZEN_CAMPFIRE("zen_campfire", "Fireplace Glow", "Warm embers & gentle hearth crackle", "local_fire_department", null, "accent_fire"),
+    SINGING_BOWL("singing_bowl", "Tibetan Singing Bowl", "Resonant singing bowl strikes", "notifications_active", "bed_deep_room", "accent_bowl_strikes"),
+    ZEN_CAMPFIRE("zen_campfire", "Fireplace Glow", "Warm embers & gentle hearth crackle", "local_fire_department", "bed_deep_room", "accent_fire"),
     BINAURAL_ALPHA("binaural_alpha", "Alpha Flow Waves", "10 Hz binaural flow state", "graphic_eq", "bed_deep_room", null, true, BinauralMode.ALPHA),
     BINAURAL_THETA("binaural_theta", "Theta Meditation", "6 Hz restorative inner peace", "spa", "bed_deep_room", null, true, BinauralMode.THETA)
 }
@@ -167,6 +167,8 @@ class AcousticSoundscapeEngine @Inject constructor(
                         volume = _volume.value * _accentVolume.value
                         val mediaItem = MediaItem.fromUri(Uri.parse("android.resource://${context.packageName}/$accentId"))
                         setMediaItem(mediaItem)
+                        prepare()
+                        play()
                     }
                 accentPlayer = player
 
