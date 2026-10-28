@@ -1,4 +1,4 @@
-﻿package com.forma.app.ui.habits.components
+package com.forma.app.ui.habits.components
 
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
@@ -70,7 +70,7 @@ fun HabitStackSequencerSheet(
 ) {
     val context = LocalContext.current
     val colors = FormaTheme.colors
-    val soundEngine = remember { ZenSoundscapeEngine() }
+    val soundEngine = remember(context) { ZenSoundscapeEngine(context) }
 
     var currentStepIndex by remember { mutableIntStateOf(0) }
     var isPlaying by remember { mutableStateOf(true) }

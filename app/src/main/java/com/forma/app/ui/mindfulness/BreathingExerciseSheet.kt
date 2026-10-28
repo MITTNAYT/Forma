@@ -1,4 +1,4 @@
-﻿package com.forma.app.ui.mindfulness
+package com.forma.app.ui.mindfulness
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -109,7 +109,8 @@ fun BreathingExerciseSheet(
     var secondsInPhase by remember { mutableIntStateOf(0) }
     var completedCycles by remember { mutableIntStateOf(0) }
 
-    val soundEngine = remember { ZenSoundscapeEngine() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val soundEngine = remember(context) { ZenSoundscapeEngine(context) }
 
     DisposableEffect(Unit) {
         onDispose {

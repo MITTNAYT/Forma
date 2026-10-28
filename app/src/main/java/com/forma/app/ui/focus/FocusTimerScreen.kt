@@ -374,7 +374,7 @@ fun FocusTimerScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SoundscapeType.values().forEach { soundscape ->
+                SoundscapeType.entries.forEach { soundscape ->
                     val isSelected = soundscape == selectedSoundscape
                     Box(
                         modifier = Modifier

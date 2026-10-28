@@ -610,7 +610,7 @@ fun PomodoroScreen(
                                 SoundscapeEqualizer(tint = colors.accent)
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Synthesizing Live",
+                                    text = "Acoustic Bed Active",
                                     style = FormaTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.accent,

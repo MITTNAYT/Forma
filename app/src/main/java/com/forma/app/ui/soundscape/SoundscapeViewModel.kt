@@ -1,4 +1,4 @@
-﻿package com.forma.app.ui.soundscape
+package com.forma.app.ui.soundscape
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,7 +27,12 @@ class SoundscapeViewModel @Inject constructor(
 
     private var timerJob: Job? = null
 
+    fun isTrackAvailable(track: SoundscapeTrack): Boolean {
+        return engine.isAvailable(track)
+    }
+
     fun selectTrack(track: SoundscapeTrack) {
+        if (!engine.isAvailable(track)) return
         if (track == currentTrack.value && isPlaying.value) {
             engine.stop()
             cancelTimer()
@@ -41,8 +46,15 @@ class SoundscapeViewModel @Inject constructor(
             engine.stop()
             cancelTimer()
         } else {
-            val trackToPlay = if (currentTrack.value == SoundscapeTrack.SILENT) SoundscapeTrack.TEMPLE_RAIN else currentTrack.value
-            engine.play(trackToPlay)
+            val trackToPlay = if (currentTrack.value == SoundscapeTrack.SILENT) {
+                SoundscapeTrack.entries.firstOrNull { it != SoundscapeTrack.SILENT && engine.isAvailable(it) }
+                    ?: SoundscapeTrack.SILENT
+            } else {
+                currentTrack.value
+            }
+            if (engine.isAvailable(trackToPlay)) {
+                engine.play(trackToPlay)
+            }
         }
     }
 
@@ -77,6 +89,5 @@ class SoundscapeViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
-        // Soundscape can keep playing in background or managed by foreground service if needed
     }
 }
