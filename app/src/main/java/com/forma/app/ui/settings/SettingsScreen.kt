@@ -2,29 +2,26 @@ package com.forma.app.ui.settings
 
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,7 +40,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.TrackChanges
@@ -54,12 +50,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,10 +86,11 @@ import com.forma.app.domain.repository.PaletteFamily
 import com.forma.app.ui.auth.AuthViewModel
 import com.forma.app.ui.auth.components.AuthModalBottomSheet
 import com.forma.app.ui.settings.components.EncryptedVaultDialog
+import com.forma.app.ui.settings.components.HelpSupportSheet
 import com.forma.app.ui.settings.components.LegalPolicyDialog
 import com.forma.app.ui.settings.components.LegalPolicyType
-import com.forma.app.ui.settings.components.NecessaryDataConsentBanner
 import com.forma.app.ui.settings.components.ProPaywallBottomSheet
+import com.forma.app.ui.settings.components.SanctuaryWalkthroughSheet
 import com.forma.app.ui.settings.components.VaultDialogMode
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,12 +112,9 @@ fun SettingsScreen(
     val currentTier by viewModel.currentTier.collectAsState()
     val userName by viewModel.userName.collectAsState()
     val isBiometricLockEnabled by viewModel.isBiometricLockEnabled.collectAsState()
-    val isPrivacyMaskingEnabled by viewModel.isPrivacyMaskingEnabled.collectAsState()
-    val hasConsentedToDataAndCookies by viewModel.hasConsentedToDataAndCookies.collectAsState()
 
     val authState by authViewModel.authState.collectAsState()
     val isSyncing by authViewModel.isSyncing.collectAsState()
-    val lastSyncedAt by authViewModel.lastSyncedAt.collectAsState()
 
     var showPaywall by remember { mutableStateOf(false) }
     var showEditProfileDialog by remember { mutableStateOf(false) }
@@ -145,7 +141,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
 
-            // ── Page Header ─────────────────────────────────────────────
+            // ── Top Bar ─────────────────────────────────────────────────
             item {
                 Row(
                     modifier = Modifier
@@ -157,7 +153,7 @@ fun SettingsScreen(
                     if (onNavigateBack != null) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(colors.surfaceVariant.copy(alpha = 0.85f))
                                 .clickable {
@@ -184,13 +180,289 @@ fun SettingsScreen(
                 }
             }
 
-
             // ═══════════════════════════════════════════════════════════
-            // ── GROUP 1: PROFILE & SYNC ───────────────────────────────
+            // ── 1. APPEARANCE ──────────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
             item {
                 SettingsSectionHeader(
-                    label = "PROFILE",
+                    label = "APPEARANCE",
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+                )
+            }
+            item {
+                SettingsCard {
+                    // Display Mode
+                    Text(
+                        text = "Display Mode",
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                        fontSize = 14.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceVariant)
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        listOf(
+                            Triple(DarkModeOption.LIGHT, "Light", Icons.Rounded.LightMode),
+                            Triple(DarkModeOption.DARK, "Dark", Icons.Rounded.DarkMode),
+                            Triple(DarkModeOption.SYSTEM, "Auto", Icons.Rounded.PhoneAndroid)
+                        ).forEach { (option, label, icon) ->
+                            val isSelected = darkModeOption == option
+                            val bg by animateColorAsState(
+                                targetValue = if (isSelected) colors.accent else Color.Transparent,
+                                label = "mode_bg"
+                            )
+                            val fg by animateColorAsState(
+                                targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
+                                label = "mode_fg"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(bg)
+                                    .formaPressEffect(targetScale = 0.94f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.setDarkModeOption(option)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = fg,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = label,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = fg,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Colour Palette
+                    Text(
+                        text = "Colour Palette",
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                        fontSize = 14.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    val paletteMeta = listOf(
+                        Triple(PaletteFamily.MATCHA_OAT, "Matcha & Oat",
+                            listOf(Color(0xFF4E6542), Color(0xFFEDF3EB))),
+                        Triple(PaletteFamily.COFFEE_CREAM, "Espresso & Cream",
+                            listOf(Color(0xFF5A3926), Color(0xFFD4BFA8))),
+                        Triple(PaletteFamily.TERRACOTTA_SAND, "Terracotta & Sand",
+                            listOf(Color(0xFFC58A24), Color(0xFFFBF3E0))),
+                        Triple(PaletteFamily.LAVENDER_MILK, "Lavender & Chamomile",
+                            listOf(Color(0xFF5E548E), Color(0xFFEDE9F5))),
+                        Triple(PaletteFamily.MONOCHROME, "Monochrome",
+                            listOf(Color(0xFF1E211E), Color(0xFFF0F2EE)))
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        paletteMeta.forEach { (palette, name, swatches) ->
+                            val isChosen = paletteFamily == palette
+                            val cardBg by animateColorAsState(
+                                targetValue = if (isChosen) colors.accentSoft else colors.surfaceVariant.copy(alpha = 0.5f),
+                                label = "pal_card_bg"
+                            )
+                            val borderColor = if (isChosen) colors.accent else colors.border.copy(alpha = 0.5f)
+
+                            Box(
+                                modifier = Modifier
+                                    .width(160.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(cardBg)
+                                    .border(if (isChosen) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
+                                    .formaPressEffect(targetScale = 0.94f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.setPaletteFamily(palette)
+                                    }
+                                    .padding(12.dp)
+                            ) {
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .clip(CircleShape)
+                                                    .background(swatches[0])
+                                                    .border(1.5.dp, colors.surface, CircleShape)
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .clip(CircleShape)
+                                                    .background(swatches[1])
+                                                    .border(1.5.dp, colors.surface, CircleShape)
+                                            )
+                                        }
+
+                                        if (isChosen) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(18.dp)
+                                                    .clip(CircleShape)
+                                                    .background(colors.accent),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = colors.onAccent,
+                                                    modifier = Modifier.size(11.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    Text(
+                                        text = name,
+                                        style = FormaTheme.typography.bodySmall,
+                                        fontWeight = if (isChosen) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (isChosen) colors.textPrimary else colors.textSecondary,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 16.sp,
+                                        maxLines = 2,
+                                        softWrap = true
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    SettingsDivider(indent = 0.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Haptics Row
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.Vibration,
+                        title = "Haptics",
+                        subtitle = "Subtle tactile feedback on touch & completion",
+                        checked = hapticsEnabled,
+                        onCheckedChange = { hapticsEnabled = it }
+                    )
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            // ═══════════════════════════════════════════════════════════
+            // ── 2. REMINDERS ───────────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════
+            item {
+                SettingsSectionHeader(
+                    label = "REMINDERS",
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+                )
+            }
+            item {
+                SettingsCard {
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.WbSunny,
+                        title = "Morning Nudge",
+                        subtitle = "8:00 AM daily intention reminder",
+                        checked = morningReminderEnabled,
+                        onCheckedChange = {
+                            morningReminderEnabled = it
+                            viewModel.toggleMorningReminder(context, it)
+                        }
+                    )
+                    SettingsDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.Bedtime,
+                        title = "Evening Nudge",
+                        subtitle = "9:30 PM daily reflection reminder",
+                        checked = eveningReminderEnabled,
+                        onCheckedChange = {
+                            eveningReminderEnabled = it
+                            viewModel.toggleEveningReminder(context, it)
+                        }
+                    )
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            // ═══════════════════════════════════════════════════════════
+            // ── 3. PRIVACY & DATA ─────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════
+            item {
+                SettingsSectionHeader(
+                    label = "PRIVACY & DATA",
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+                )
+            }
+            item {
+                SettingsCard {
+                    SettingsToggleRow(
+                        icon = Icons.Rounded.Shield,
+                        title = "Biometric Lock",
+                        subtitle = "Require fingerprint or face unlock",
+                        checked = isBiometricLockEnabled,
+                        onCheckedChange = { enabled ->
+                            viewModel.setBiometricLockEnabled(enabled)
+                        }
+                    )
+                    SettingsDivider()
+                    SettingsTapRow(
+                        icon = Icons.AutoMirrored.Rounded.Article,
+                        title = "Export Journal",
+                        subtitle = "Markdown for Obsidian & Notion",
+                        onClick = { viewModel.exportMarkdown(context) }
+                    )
+                    SettingsDivider()
+                    SettingsTapRow(
+                        icon = Icons.Rounded.Bookmark,
+                        title = "Export Encrypted Vault",
+                        subtitle = "AES-256 encrypted archive",
+                        onClick = { vaultDialogMode = VaultDialogMode.ENCRYPT_EXPORT }
+                    )
+                    SettingsDivider()
+                    SettingsTapRow(
+                        icon = Icons.Rounded.TrackChanges,
+                        title = "Restore from Vault",
+                        subtitle = "Import encrypted backup",
+                        onClick = { vaultDialogMode = VaultDialogMode.DECRYPT_RESTORE }
+                    )
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            // ═══════════════════════════════════════════════════════════
+            // ── 4. PRO & ACCOUNT ───────────────────────────────────────
+            // ═══════════════════════════════════════════════════════════
+            item {
+                SettingsSectionHeader(
+                    label = "PRO & ACCOUNT",
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
                 )
             }
@@ -200,11 +472,11 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .formaPressEffect(targetScale = 0.98f) { showEditProfileDialog = true },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Avatar
-                        Box(modifier = Modifier.size(48.dp)) {
+                        Box(modifier = Modifier.size(44.dp)) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -217,7 +489,7 @@ fun SettingsScreen(
                             )
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(38.dp)
                                     .align(Alignment.Center)
                                     .clip(CircleShape)
                                     .background(colors.accentSoft),
@@ -227,7 +499,7 @@ fun SettingsScreen(
                                     text = userInitial,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.accent,
-                                    fontSize = 18.sp
+                                    fontSize = 16.sp
                                 )
                             }
                         }
@@ -239,10 +511,10 @@ fun SettingsScreen(
                                 text = userName.ifBlank { "Tap to set name" },
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary,
-                                fontSize = 16.sp,
+                                fontSize = 15.sp,
                                 letterSpacing = (-0.2).sp
                             )
-                            Spacer(modifier = Modifier.height(3.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
@@ -296,7 +568,7 @@ fun SettingsScreen(
                         subtitle = when (currentTier) {
                             SubscriptionTier.LIFETIME_FOUNDER -> "All features unlocked"
                             SubscriptionTier.MONTHLY_PRO -> "Subscription active"
-                            SubscriptionTier.FREE -> "AI synthesis, deep metrics, unlimited rituals"
+                            SubscriptionTier.FREE -> "AI synthesis, deep metrics & unlimited rituals"
                         },
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -313,6 +585,7 @@ fun SettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -391,314 +664,45 @@ fun SettingsScreen(
             }
 
             // ═══════════════════════════════════════════════════════════
-            // ── GROUP 2: PREFERENCES ──────────────────────────────────
+            // ── 5. HELP & ABOUT ────────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
             item {
                 SettingsSectionHeader(
-                    label = "PREFERENCES",
+                    label = "HELP & ABOUT",
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
                 )
             }
             item {
                 SettingsCard {
-                    // Display Mode
-                    Text(
-                        text = "Display Mode",
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surfaceVariant)
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        listOf(
-                            Triple(DarkModeOption.LIGHT, "Light", Icons.Rounded.LightMode),
-                            Triple(DarkModeOption.DARK, "Dark", Icons.Rounded.DarkMode),
-                            Triple(DarkModeOption.SYSTEM, "Auto", Icons.Rounded.PhoneAndroid)
-                        ).forEach { (option, label, icon) ->
-                            val isSelected = darkModeOption == option
-                            val bg by animateColorAsState(
-                                targetValue = if (isSelected) colors.accent else Color.Transparent,
-                                label = "mode_bg"
-                            )
-                            val fg by animateColorAsState(
-                                targetValue = if (isSelected) colors.onAccent else colors.textSecondary,
-                                label = "mode_fg"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(36.dp)
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(bg)
-                                    .formaPressEffect(targetScale = 0.94f) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.setDarkModeOption(option)
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = fg,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        text = label,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = fg,
-                                        fontSize = 12.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Colour Palette
-                    Text(
-                        text = "Colour Palette",
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary,
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    val paletteMeta = listOf(
-                        Triple(PaletteFamily.MATCHA_OAT, "Matcha & Oat",
-                            listOf(Color(0xFF4E6542), Color(0xFFEDF3EB))),
-                        Triple(PaletteFamily.COFFEE_CREAM, "Espresso & Cream",
-                            listOf(Color(0xFF5A3926), Color(0xFFD4BFA8))),
-                        Triple(PaletteFamily.TERRACOTTA_SAND, "Terracotta & Sand",
-                            listOf(Color(0xFFC58A24), Color(0xFFFBF3E0))),
-                        Triple(PaletteFamily.LAVENDER_MILK, "Lavender & Chamomile",
-                            listOf(Color(0xFF5E548E), Color(0xFFEDE9F5))),
-                        Triple(PaletteFamily.MONOCHROME, "Monochrome",
-                            listOf(Color(0xFF1E211E), Color(0xFFF0F2EE)))
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        paletteMeta.forEach { (palette, name, swatches) ->
-                            val isChosen = paletteFamily == palette
-                            val cardBg by animateColorAsState(
-                                targetValue = if (isChosen) colors.accentSoft else colors.surfaceVariant.copy(alpha = 0.5f),
-                                label = "pal_card_bg"
-                            )
-                            val borderColor = if (isChosen) colors.accent else colors.border.copy(alpha = 0.5f)
-
-                            Box(
-                                modifier = Modifier
-                                    .width(160.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(cardBg)
-                                    .border(if (isChosen) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
-                                    .formaPressEffect(targetScale = 0.94f) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.setPaletteFamily(palette)
-                                    }
-                                    .padding(12.dp)
-                            ) {
-                                Column {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        // Dual Swatch Circles
-                                        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(24.dp)
-                                                    .clip(CircleShape)
-                                                    .background(swatches[0])
-                                                    .border(1.5.dp, colors.surface, CircleShape)
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(24.dp)
-                                                    .clip(CircleShape)
-                                                    .background(swatches[1])
-                                                    .border(1.5.dp, colors.surface, CircleShape)
-                                            )
-                                        }
-
-                                        if (isChosen) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(18.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.accent),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Check,
-                                                    contentDescription = null,
-                                                    tint = colors.onAccent,
-                                                    modifier = Modifier.size(11.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.height(10.dp))
-
-                                    Text(
-                                        text = name,
-                                        style = FormaTheme.typography.bodySmall,
-                                        fontWeight = if (isChosen) FontWeight.Bold else FontWeight.SemiBold,
-                                        color = if (isChosen) colors.textPrimary else colors.textSecondary,
-                                        fontSize = 12.5.sp,
-                                        lineHeight = 16.sp,
-                                        maxLines = 2,
-                                        softWrap = true
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(18.dp))
-                    SettingsDivider(indent = 0.dp)
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Notifications & Haptics
-                    SettingsToggleRow(
-                        icon = Icons.Rounded.WbSunny,
-                        title = "Morning Nudge",
-                        subtitle = "8:00 AM intention reminder",
-                        checked = morningReminderEnabled,
-                        onCheckedChange = {
-                            morningReminderEnabled = it
-                            viewModel.toggleMorningReminder(context, it)
-                        }
-                    )
-                    SettingsDivider()
-                    SettingsToggleRow(
-                        icon = Icons.Rounded.Bedtime,
-                        title = "Evening Nudge",
-                        subtitle = "9:30 PM reflection reminder",
-                        checked = eveningReminderEnabled,
-                        onCheckedChange = {
-                            eveningReminderEnabled = it
-                            viewModel.toggleEveningReminder(context, it)
-                        }
-                    )
-                    SettingsDivider()
-                    SettingsToggleRow(
-                        icon = Icons.Rounded.Vibration,
-                        title = "Haptics",
-                        subtitle = "Micro-vibrations on interactions",
-                        checked = hapticsEnabled,
-                        onCheckedChange = { hapticsEnabled = it }
-                    )
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-
-            // ═══════════════════════════════════════════════════════════
-            // ── GROUP 3: PRIVACY & ABOUT ──────────────────────────────
-            // ═══════════════════════════════════════════════════════════
-            item {
-                SettingsSectionHeader(
-                    label = "PRIVACY & DATA",
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
-                )
-            }
-            item {
-                SettingsCard {
-                    SettingsToggleRow(
-                        icon = Icons.Rounded.Spa,
-                        title = "Biometric Lock",
-                        subtitle = "Require fingerprint or face unlock",
-                        checked = isBiometricLockEnabled,
-                        onCheckedChange = { enabled ->
-                            viewModel.setBiometricLockEnabled(enabled)
-                        }
-                    )
-                    SettingsDivider()
                     SettingsTapRow(
-                        icon = Icons.AutoMirrored.Rounded.Article,
-                        title = "Export Journal",
-                        subtitle = "Markdown format for Notion & Obsidian",
-                        onClick = { viewModel.exportMarkdown(context) }
+                        icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                        title = "Help & Support",
+                        subtitle = "FAQ, app tour & contact",
+                        onClick = { showHelpSupportSheet = true }
                     )
                     SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.Rounded.Bookmark,
-                        title = "Export Encrypted Vault",
-                        subtitle = "AES-256 encrypted archive",
-                        onClick = { vaultDialogMode = VaultDialogMode.ENCRYPT_EXPORT }
-                    )
-                    SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.Rounded.TrackChanges,
-                        title = "Restore from Vault",
-                        subtitle = "Import encrypted backup",
-                        onClick = { vaultDialogMode = VaultDialogMode.DECRYPT_RESTORE }
-                    )
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-
-            // ── Legal & Help ─────────────────────────────────────────
-            item {
-                SettingsSectionHeader(
-                    label = "ABOUT",
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
-                )
-            }
-            item {
-                SettingsCard {
                     SettingsTapRow(
                         icon = Icons.Rounded.Shield,
                         title = "Privacy Policy",
-                        subtitle = "How your data is handled",
+                        subtitle = "Zero tracking, on-device data",
                         onClick = { selectedPolicyType = LegalPolicyType.PRIVACY_POLICY }
                     )
                     SettingsDivider()
                     SettingsTapRow(
                         icon = Icons.Rounded.Description,
                         title = "Terms & Conditions",
-                        subtitle = "Usage agreement",
+                        subtitle = "Usage & licensing terms",
                         onClick = { selectedPolicyType = LegalPolicyType.TERMS_AND_CONDITIONS }
                     )
                     SettingsDivider()
                     SettingsTapRow(
                         icon = Icons.Rounded.Payments,
                         title = "Refund Policy",
-                        subtitle = "Subscription & founder pass",
+                        subtitle = "48-hour Google Play guarantee",
                         onClick = { selectedPolicyType = LegalPolicyType.REFUND_POLICY }
                     )
-                    SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.Rounded.Spa,
-                        title = "Sanctuary Interactive Tour",
-                        subtitle = "Guided visual tour through Forma rituals",
-                        onClick = { showSanctuaryTour = true }
-                    )
-                    SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.AutoMirrored.Rounded.HelpOutline,
-                        title = "Help & Support",
-                        subtitle = "FAQ, gesture guide, contact",
-                        onClick = { showHelpSupportSheet = true }
-                    )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             // ── Version Footer ───────────────────────────────────────
@@ -727,7 +731,7 @@ fun SettingsScreen(
         }
     }
 
-    // ── Edit Profile Dialog ──────────────────────────────────────
+    // ── Dialogs & Bottom Sheets ──────────────────────────────────
     if (showEditProfileDialog) {
         var tempName by remember { mutableStateOf(userName) }
         AlertDialog(
@@ -747,7 +751,7 @@ fun SettingsScreen(
                         onValueChange = { tempName = it },
                         label = { Text("Name", color = colors.textSecondary) },
                         singleLine = true,
-                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = colors.accent,
                             unfocusedBorderColor = colors.border,
                             focusedTextColor = colors.textPrimary,
@@ -793,7 +797,6 @@ fun SettingsScreen(
         )
     }
 
-    // ── Legal Policy Dialog ──────────────────────────────────────
     selectedPolicyType?.let { policyType ->
         LegalPolicyDialog(
             policyType = policyType,
@@ -801,7 +804,6 @@ fun SettingsScreen(
         )
     }
 
-    // ── Encrypted Vault Dialog ──────────────────────────────────
     vaultDialogMode?.let { mode ->
         EncryptedVaultDialog(
             mode = mode,
@@ -826,7 +828,7 @@ fun SettingsScreen(
     }
 
     val authUiMessage by authViewModel.uiMessage.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(authUiMessage) {
+    LaunchedEffect(authUiMessage) {
         authUiMessage?.let { msg ->
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             authViewModel.clearMessage()
@@ -845,7 +847,7 @@ fun SettingsScreen(
     }
 
     if (showHelpSupportSheet) {
-        com.forma.app.ui.settings.components.HelpSupportSheet(
+        HelpSupportSheet(
             onDismiss = { showHelpSupportSheet = false },
             onReplayTour = {
                 showHelpSupportSheet = false
@@ -855,15 +857,14 @@ fun SettingsScreen(
     }
 
     if (showSanctuaryTour) {
-        com.forma.app.ui.settings.components.SanctuaryWalkthroughSheet(
+        SanctuaryWalkthroughSheet(
             onDismiss = { showSanctuaryTour = false }
         )
     }
 }
 
-// ── Shared Components ──────────────────────────────────────────────
+// ── Shared Settings Helpers ────────────────────────────────────────
 
-/** Consistent card wrapper for all settings groups */
 @Composable
 private fun SettingsCard(
     content: @Composable () -> Unit
@@ -944,6 +945,7 @@ private fun SettingsToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -996,6 +998,7 @@ private fun SettingsTapRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .formaPressEffect(targetScale = 0.98f) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

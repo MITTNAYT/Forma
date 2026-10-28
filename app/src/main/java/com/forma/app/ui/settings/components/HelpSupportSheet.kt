@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -149,7 +150,7 @@ fun HelpSupportSheet(
             ) {
                 Column {
                     Text(
-                        text = "SANCTUARY SUPPORT",
+                        text = "HELP & GUIDANCE",
                         fontWeight = FontWeight.Bold,
                         color = colors.textTertiary,
                         letterSpacing = 1.6.sp,
@@ -165,7 +166,7 @@ fun HelpSupportSheet(
                     )
                 }
 
-                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Close",
@@ -210,13 +211,13 @@ fun HelpSupportSheet(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Sanctuary Tour",
+                                text = "App tour",
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary,
                                 fontSize = 14.sp
                             )
                             Text(
-                                text = "Replay the interactive feature tour",
+                                text = "Guided tour through Forma's features",
                                 color = colors.textSecondary,
                                 fontSize = 11.5.sp
                             )
@@ -241,7 +242,7 @@ fun HelpSupportSheet(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Start Tour",
+                                text = "Replay",
                                 fontWeight = FontWeight.Bold,
                                 color = colors.onAccent,
                                 fontSize = 11.5.sp
