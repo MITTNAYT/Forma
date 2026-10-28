@@ -1,9 +1,13 @@
 package com.forma.app.ui.today.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,16 +27,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Redo
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +64,7 @@ import com.forma.app.core.designsystem.FormaTheme
 import com.forma.app.core.designsystem.icon.FormaIcon
 import com.forma.app.core.designsystem.motion.FormaMotion
 import com.forma.app.core.designsystem.motion.formaPressEffect
+import com.forma.app.domain.model.TimeOfDay
 import com.forma.app.domain.model.TodayScheduleItem
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -75,6 +83,7 @@ fun BehanceHabitCard(
     onSkip: () -> Unit = {},
     onUnskip: () -> Unit = {},
     onRideUrge: () -> Unit = {},
+    onSlip: () -> Unit = {},
     onLongClick: () -> Unit = {},
     isReadOnly: Boolean = false,
     onReadOnlyAttempt: () -> Unit = {},
@@ -85,127 +94,96 @@ fun BehanceHabitCard(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
-    // Extract item details
-    val cardData = when (item) {
-        is TodayScheduleItem.HabitItem -> {
-            val habit = item.habit
-            val defaultTime = when (habit.timeOfDay) {
-                com.forma.app.domain.model.TimeOfDay.MORNING -> "Morning • 15 min"
-                com.forma.app.domain.model.TimeOfDay.AFTERNOON -> "Afternoon • 25 min"
-                com.forma.app.domain.model.TimeOfDay.EVENING -> "Evening • 20 min"
-                com.forma.app.domain.model.TimeOfDay.ANYTIME -> "Anytime today"
+    var showSlipConfirmation by remember { mutableStateOf(false) }
+
+    // ── Extract Item Properties ──────────────────────────────────────────
+    val isHabit = item is TodayScheduleItem.HabitItem
+    val habit = (item as? TodayScheduleItem.HabitItem)?.habit
+    val task = (item as? TodayScheduleItem.TimelineBlock)?.item
+
+    val title = habit?.name ?: task?.title ?: ""
+    val iconKey = habit?.icon ?: task?.icon ?: "target"
+    val isNegative = habit?.isNegative == true
+    val isWintering = habit?.isWintering == true
+    val isSkipped = (item as? TodayScheduleItem.HabitItem)?.isSkippedToday == true
+    val isDone = when (item) {
+        is TodayScheduleItem.HabitItem -> item.isDoneToday
+        is TodayScheduleItem.TimelineBlock -> item.item.completed
+    }
+    val currentStreak = (item as? TodayScheduleItem.HabitItem)?.currentStreak ?: 0
+    val subtasks = habit?.subtasks ?: task?.subtasks ?: emptyList()
+    val totalSubtasks = subtasks.size
+    val doneSubtasks = subtasks.count { it.completed }
+    val cueText = habit?.stackedCueText
+
+    // Palette-derived accents: Break habit uses colors.accentMuted; Build habit uses custom colorTag or colors.accent
+    val customColor = remember(habit?.colorTag, task?.colorTag) {
+        val tag = habit?.colorTag ?: task?.colorTag
+        if (!tag.isNullOrBlank()) {
+            try { Color(android.graphics.Color.parseColor(tag)) } catch (_: Exception) { null }
+        } else null
+    }
+
+    val cardAccent = if (isNegative) {
+        customColor ?: colors.accentMuted
+    } else {
+        customColor ?: colors.accent
+    }
+
+    // Dynamic clean time calculation for break habits
+    val cleanTimeFormatted = remember(habit?.quitTimestamp, isNegative) {
+        if (habit == null || !isNegative) ""
+        else {
+            val start = habit.quitTimestamp ?: habit.createdAt
+            val diff = (System.currentTimeMillis() - start).coerceAtLeast(0L)
+            val d = (diff / (1000L * 60 * 60 * 24)).toInt()
+            val h = ((diff / (1000L * 60 * 60)) % 24).toInt()
+            when {
+                d > 0 && h > 0 -> "${d}d ${h}h clean"
+                d > 0 -> "${d}d clean"
+                h > 0 -> "${h}h clean"
+                else -> "Clean · Just started"
             }
-            val timeFormatted = habit.reminderTimeMinutes?.let { minutes ->
-                val h = minutes / 60
-                val m = minutes % 60
+        }
+    }
+
+    // Schedule / timing subtitle for build habits
+    val scheduleSubtitle = remember(habit, task) {
+        if (habit != null) {
+            val remMinutes = habit.reminderTimeMinutes
+            if (remMinutes != null) {
+                val h = remMinutes / 60
+                val m = remMinutes % 60
                 val amPm = if (h < 12) "AM" else "PM"
                 val h12 = if (h % 12 == 0) 12 else h % 12
-                String.format("%d:%02d %s • %s", h12, m, amPm, habit.timeOfDay.displayName)
-            } ?: defaultTime
-
-            val cleanTimeFormatted = if (habit.cleanDaysCount > 0) {
-                "${habit.cleanDaysCount}D CLEAN • ${habit.urgesDeflected} URGES DEFLECTED"
+                String.format(Locale.getDefault(), "%d:%02d %s · %s", h12, m, amPm, habit.timeOfDay.displayName)
             } else {
-                "${habit.cleanHoursCount}H CLEAN • FRESH START"
+                when (habit.timeOfDay) {
+                    TimeOfDay.MORNING -> "Morning rhythm"
+                    TimeOfDay.AFTERNOON -> "Afternoon rhythm"
+                    TimeOfDay.EVENING -> "Evening reflection"
+                    TimeOfDay.ANYTIME -> "Anytime today"
+                }
             }
-            val finalSubtitle = if (habit.isNegative) cleanTimeFormatted else timeFormatted
-
-            val doneCount = habit.subtasks.count { it.completed }
-            val totalCount = habit.subtasks.size
-            val isPeach = habit.name.contains("water", ignoreCase = true) || habit.name.contains("read", ignoreCase = true)
-
-            BehanceCardData(
-                title = habit.name,
-                iconKey = habit.icon,
-                colorTagHex = habit.colorTag,
-                subtitle = finalSubtitle,
-                isDone = item.isDoneToday,
-                isPeachTile = isPeach,
-                cueText = habit.stackedCueText,
-                isWintering = habit.isWintering,
-                isSkipped = item.isSkippedToday,
-                isHabit = true,
-                isNegative = habit.isNegative,
-                totalSubtasks = totalCount,
-                doneSubtasks = doneCount
-            )
-        }
-        is TodayScheduleItem.TimelineBlock -> {
-            val task = item.item
-            val timing = formatBehanceTiming(task.startTime, task.endTime)
-            val doneCount = task.subtasks.count { it.completed }
-            val totalCount = task.subtasks.size
-            val isPeach = task.title.contains("water", ignoreCase = true) || task.title.contains("read", ignoreCase = true)
-
-            BehanceCardData(
-                title = task.title,
-                iconKey = task.icon,
-                colorTagHex = task.colorTag,
-                subtitle = timing,
-                isDone = task.completed,
-                isPeachTile = isPeach,
-                cueText = null,
-                isWintering = false,
-                isSkipped = false,
-                isHabit = false,
-                totalSubtasks = totalCount,
-                doneSubtasks = doneCount
-            )
-        }
+        } else if (task != null) {
+            formatBehanceTiming(task.startTime, task.endTime)
+        } else ""
     }
 
-    val title = cardData.title
-    val iconKey = cardData.iconKey
-    val subtitle = cardData.subtitle
-    val isDone = cardData.isDone
-    val isSkipped = cardData.isSkipped
-    val isWintering = cardData.isWintering
-    val isPeachTile = cardData.isPeachTile
-
-    // ── Parse Habit Custom Color Accent ──────────────────────────────────
-    val habitAccent = remember(cardData.colorTagHex) {
-        try {
-            if (!cardData.colorTagHex.isNullOrBlank()) {
-                Color(android.graphics.Color.parseColor(cardData.colorTagHex))
-            } else null
-        } catch (_: Exception) {
-            null
-        }
-    } ?: colors.accent
-
-    // ── Zero Latency Optimistic State (Frame 0 Feedback) ───────────────
-    var localIsDone by remember(cardData.isDone) { mutableStateOf(cardData.isDone) }
-
-    val tileBg = when {
-        localIsDone -> colors.surfaceVariant.copy(alpha = 0.6f)
-        isSkipped -> colors.surfaceVariant.copy(alpha = 0.4f)
-        else -> habitAccent.copy(alpha = 0.14f)
-    }
-    val tileIconColor = when {
-        localIsDone -> colors.textTertiary
-        isSkipped -> colors.textTertiary
-        else -> habitAccent
-    }
-
-    // Checkbox bounce animation & spark burst
+    // Optimistic toggle feedback
+    var localIsDone: Boolean by remember(isDone) { mutableStateOf(isDone) }
     val checkScale = remember { Animatable(1f) }
     val sparkProgress = remember { Animatable(0f) }
 
     val handleToggleWithBurst = {
         val nextState = !localIsDone
-        localIsDone = nextState // Immediate visual commit on touch (0ms)
+        localIsDone = nextState
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 
         scope.launch {
             checkScale.snapTo(0.85f)
-            checkScale.animateTo(
-                targetValue = 1.25f,
-                animationSpec = FormaMotion.bouncyFloat
-            )
-            checkScale.animateTo(
-                targetValue = 1f,
-                animationSpec = FormaMotion.snappyFloat
-            )
+            checkScale.animateTo(targetValue = 1.25f, animationSpec = FormaMotion.bouncyFloat)
+            checkScale.animateTo(targetValue = 1f, animationSpec = FormaMotion.snappyFloat)
         }
         if (nextState) {
             scope.launch {
@@ -217,28 +195,34 @@ fun BehanceHabitCard(
         onToggle()
     }
 
-    val formattedIndex = String.format("%02d", index + 1)
     val isHero = (index == 0 && !localIsDone && !isSkipped && !isWintering)
 
-    // Architectural Inset Card with refined border and lighting
+    // Card border and background
+    val animatedBorderColor by animateColorAsState(
+        targetValue = when {
+            isHero -> cardAccent.copy(alpha = 0.55f)
+            localIsDone -> colors.border.copy(alpha = 0.35f)
+            isSkipped -> colors.border.copy(alpha = 0.30f)
+            else -> colors.border.copy(alpha = 0.60f)
+        },
+        label = "card_border_c"
+    )
+
+    val cardBg = when {
+        localIsDone -> colors.surfaceVariant.copy(alpha = 0.40f)
+        isSkipped -> colors.surfaceVariant.copy(alpha = 0.30f)
+        else -> colors.surface
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 6.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(
-                if (isSkipped) colors.surface.copy(alpha = 0.70f)
-                else colors.surface
-            )
+            .background(cardBg)
             .border(
                 width = if (isHero) 1.5.dp else 1.dp,
-                color = when {
-                    isHero -> habitAccent.copy(alpha = 0.55f)
-                    isSkipped -> colors.border.copy(alpha = 0.35f)
-                    localIsDone -> colors.border.copy(alpha = 0.40f)
-                    !cardData.colorTagHex.isNullOrBlank() -> habitAccent.copy(alpha = 0.35f)
-                    else -> colors.border.copy(alpha = 0.65f)
-                },
+                color = animatedBorderColor,
                 shape = RoundedCornerShape(22.dp)
             )
             .formaPressEffect(targetScale = 0.985f, onLongClick = { onLongClick() }) { onClick() }
@@ -246,43 +230,122 @@ fun BehanceHabitCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
 
-            // ── Tier 1: Clean Editorial Header & Action Cluster ────────
+            // ── Tier 1: State Pill & Secondary Quick Actions ─────────────
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Left Metabar: Category pill and hero badge
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f, fill = false)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(
-                                if (localIsDone || isSkipped) colors.surfaceVariant
-                                else habitAccent.copy(alpha = 0.14f)
-                            )
-                            .padding(horizontal = 7.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = if (isWintering) "WINTERING REST" else if (isSkipped) "RESTED TODAY" else subtitle.uppercase(),
-                            style = FormaTheme.typography.labelSmall.copy(
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = if (localIsDone || isSkipped) colors.textSecondary else habitAccent,
-                            fontSize = 9.5.sp,
-                            letterSpacing = 0.8.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                // State Badge (distinct by shape AND icon)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    when {
+                        isWintering -> {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surfaceVariant)
+                                    .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AcUnit,
+                                        contentDescription = "Wintering",
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "WINTERING REST",
+                                        style = FormaTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textSecondary,
+                                        fontSize = 9.5.sp,
+                                        letterSpacing = 0.6.sp
+                                    )
+                                }
+                            }
+                        }
+                        isSkipped -> {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surfaceVariant)
+                                    .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.FastForward,
+                                        contentDescription = "Skipped",
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "RESTED TODAY",
+                                        style = FormaTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textSecondary,
+                                        fontSize = 9.5.sp,
+                                        letterSpacing = 0.6.sp
+                                    )
+                                }
+                            }
+                        }
+                        isNegative -> {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(cardAccent.copy(alpha = 0.12f))
+                                    .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shield,
+                                        contentDescription = "Break Habit",
+                                        tint = cardAccent,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "CLEAN STREAK",
+                                        style = FormaTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = cardAccent,
+                                        fontSize = 9.5.sp,
+                                        letterSpacing = 0.6.sp
+                                    )
+                                }
+                            }
+                        }
+                        else -> {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(cardAccent.copy(alpha = 0.12f))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = if (localIsDone) "COMPLETED" else scheduleSubtitle.uppercase(),
+                                    style = FormaTheme.typography.labelSmall.copy(
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (localIsDone) colors.textTertiary else cardAccent,
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = 0.6.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
 
-                // Right Actions: Skip & Focus Buttons or Locked Indicator
+                // Secondary actions row (Skip, Focus, Ride Urge, Undo)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -292,7 +355,7 @@ fun BehanceHabitCard(
                             modifier = Modifier
                                 .height(26.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surfaceVariant.copy(alpha = 0.7f))
+                                .background(colors.surfaceVariant)
                                 .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -304,24 +367,21 @@ fun BehanceHabitCard(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Rounded.Lock,
-                                    contentDescription = "Locked past day",
+                                    contentDescription = "Past record locked",
                                     tint = colors.textTertiary,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (localIsDone) "COMPLETED" else "PAST RECORD",
-                                    style = FormaTheme.typography.labelSmall.copy(
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                    ),
+                                    text = "LOCKED",
+                                    style = FormaTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (localIsDone) habitAccent else colors.textTertiary,
+                                    color = colors.textTertiary,
                                     fontSize = 9.5.sp
                                 )
                             }
                         }
                     } else if (isSkipped) {
-                        // Undo Skip Action
                         Box(
                             modifier = Modifier
                                 .height(26.dp)
@@ -338,16 +398,14 @@ fun BehanceHabitCard(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.Undo,
-                                    contentDescription = "Undo Skip",
+                                    contentDescription = "Undo Rest",
                                     tint = colors.accent,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "Undo",
-                                    style = FormaTheme.typography.labelSmall.copy(
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                    ),
+                                    style = FormaTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.accent,
                                     fontSize = 10.sp
@@ -355,13 +413,14 @@ fun BehanceHabitCard(
                             }
                         }
                     } else if (!localIsDone && !isWintering) {
-                        if (cardData.isNegative) {
+                        if (isNegative) {
+                            // Ride Urge Button
                             Box(
                                 modifier = Modifier
                                     .height(26.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(habitAccent.copy(alpha = 0.14f))
-                                    .border(1.dp, habitAccent.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                                    .background(cardAccent.copy(alpha = 0.12f))
+                                    .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                                     .formaPressEffect(targetScale = 0.90f) {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onRideUrge()
@@ -372,98 +431,94 @@ fun BehanceHabitCard(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Rounded.Shield,
-                                        contentDescription = "Ride Urge",
-                                        tint = habitAccent,
+                                        contentDescription = "Ride urge",
+                                        tint = cardAccent,
                                         modifier = Modifier.size(11.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "Ride Urge",
-                                        style = FormaTheme.typography.labelSmall.copy(
-                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                        ),
+                                        style = FormaTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = habitAccent,
+                                        color = cardAccent,
                                         fontSize = 10.sp
                                     )
                                 }
                             }
-                        } else if (cardData.isHabit) {
-                            // Skip Button
+                        } else {
+                            if (isHabit) {
+                                // Skip / Rest button
+                                Box(
+                                    modifier = Modifier
+                                        .height(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.surfaceVariant.copy(alpha = 0.6f))
+                                        .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                        .formaPressEffect(targetScale = 0.90f) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSkip()
+                                        }
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.SkipNext,
+                                            contentDescription = "Skip today",
+                                            tint = colors.textSecondary,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text(
+                                            text = "Skip",
+                                            style = FormaTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.textSecondary,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Focus timer button
                             Box(
                                 modifier = Modifier
                                     .height(26.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                                    .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .background(cardAccent.copy(alpha = 0.12f))
+                                    .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                                     .formaPressEffect(targetScale = 0.90f) {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onSkip()
+                                        onStartFocus()
                                     }
                                     .padding(horizontal = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
-                                        imageVector = Icons.Rounded.SkipNext,
-                                        contentDescription = "Skip for today",
-                                        tint = colors.textSecondary,
-                                        modifier = Modifier.size(12.dp)
+                                        imageVector = Icons.Rounded.Timer,
+                                        contentDescription = "Focus Timer",
+                                        tint = cardAccent,
+                                        modifier = Modifier.size(11.dp)
                                     )
                                     Spacer(modifier = Modifier.width(3.dp))
                                     Text(
-                                        text = "Skip",
-                                        style = FormaTheme.typography.labelSmall.copy(
-                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                        ),
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textSecondary,
+                                        text = "Focus",
+                                        style = FormaTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = cardAccent,
                                         fontSize = 10.sp
                                     )
                                 }
-                            }
-                        }
-
-                        // Focus Clock Button
-                        Box(
-                            modifier = Modifier
-                                .height(26.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(habitAccent.copy(alpha = 0.12f))
-                                .border(1.dp, habitAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                                .formaPressEffect(targetScale = 0.90f) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onStartFocus()
-                                }
-                                .padding(horizontal = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Timer,
-                                    contentDescription = "Start Focus",
-                                    tint = habitAccent,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "Focus",
-                                    style = FormaTheme.typography.labelSmall.copy(
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                    ),
-                                    fontWeight = FontWeight.Bold,
-                                    color = habitAccent,
-                                    fontSize = 10.sp
-                                )
                             }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // ── Tier 2: Main Content Row (Icon, Title, Details, Checkbox) ─
+            // ── Tier 2: Main Row (Icon, Title, Secondary line, Primary Action) ─
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -474,29 +529,28 @@ fun BehanceHabitCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Sculptural Icon Squircle
+                    val iconBg = if (localIsDone || isSkipped) colors.surfaceVariant else cardAccent.copy(alpha = 0.15f)
+                    val iconTint = if (localIsDone || isSkipped) colors.textTertiary else cardAccent
+
                     Box(
                         modifier = Modifier
                             .size(46.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(tileBg)
-                            .border(
-                                1.dp,
-                                if (isHero) habitAccent.copy(alpha = 0.5f) else habitAccent.copy(alpha = 0.25f),
-                                RoundedCornerShape(14.dp)
-                            ),
+                            .background(iconBg)
+                            .border(1.dp, cardAccent.copy(alpha = 0.3f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         FormaIcon(
                             iconKey = iconKey,
                             contentDescription = title,
-                            tint = tileIconColor,
+                            tint = iconTint,
                             modifier = Modifier.size(22.dp)
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                    // Title & Progress Column
+                    // Title & Secondary Line
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
@@ -511,50 +565,91 @@ fun BehanceHabitCard(
                                 else -> colors.textPrimary
                             },
                             fontSize = 15.5.sp,
-                            lineHeight = 21.sp,
-                            letterSpacing = (-0.2).sp,
-                            textDecoration = if (localIsDone) TextDecoration.LineThrough else TextDecoration.None,
+                            lineHeight = 20.sp,
+                            textDecoration = if (localIsDone && !isNegative) TextDecoration.LineThrough else TextDecoration.None,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        // Cue / Habit Anchor
-                        if (!cardData.cueText.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        // Secondary Info Line
+                        if (isNegative) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Link,
-                                    contentDescription = null,
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = cardData.cueText,
+                                    text = cleanTimeFormatted,
                                     style = FormaTheme.typography.bodySmall.copy(
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        fontFeatureSettings = "tnum"
                                     ),
-                                    color = colors.textSecondary,
-                                    fontSize = 11.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardAccent,
+                                    fontSize = 12.sp
                                 )
+                                if (habit.urgesDeflected > 0) {
+                                    Text(
+                                        text = " · ${habit.urgesDeflected} deflected",
+                                        style = FormaTheme.typography.bodySmall.copy(
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                        ),
+                                        color = colors.textSecondary,
+                                        fontSize = 12.sp
+                                    )
+                                }
                             }
-                        } else if (isSkipped) {
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = "Streak protected • Rest freely today",
-                                style = FormaTheme.typography.bodySmall.copy(
-                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                ),
-                                color = colors.textSecondary,
-                                fontSize = 11.sp
-                            )
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (isSkipped) {
+                                    Text(
+                                        text = "Streak preserved · Rest freely",
+                                        style = FormaTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        fontSize = 12.sp
+                                    )
+                                } else if (!cueText.isNullOrBlank()) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Link,
+                                        contentDescription = null,
+                                        tint = colors.textTertiary,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = cueText,
+                                        style = FormaTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                } else {
+                                    Text(
+                                        text = scheduleSubtitle,
+                                        style = FormaTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                if (currentStreak > 0 && !isNegative) {
+                                    Text(
+                                        text = " · ${currentStreak}d streak",
+                                        style = FormaTheme.typography.bodySmall.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (localIsDone) colors.textTertiary else cardAccent,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
                         }
 
-                        // Micro-Steps Progress Track
-                        if (cardData.totalSubtasks > 0) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                        // Slim progress bar for multi-step habits
+                        if (totalSubtasks > 0) {
+                            Spacer(modifier = Modifier.height(5.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth()
@@ -566,20 +661,20 @@ fun BehanceHabitCard(
                                         .clip(CircleShape)
                                         .background(colors.surfaceVariant)
                                 ) {
+                                    val progressFraction = doneSubtasks.toFloat() / totalSubtasks.toFloat()
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(fraction = cardData.subtasksProgress)
+                                            .fillMaxWidth(fraction = progressFraction)
                                             .height(3.dp)
                                             .clip(CircleShape)
-                                            .background(habitAccent)
+                                            .background(cardAccent)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "${cardData.doneSubtasks}/${cardData.totalSubtasks}",
+                                    text = "$doneSubtasks/$totalSubtasks",
                                     style = FormaTheme.typography.labelSmall.copy(
-                                        fontFeatureSettings = "tnum",
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                        fontFeatureSettings = "tnum"
                                     ),
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textSecondary,
@@ -592,25 +687,81 @@ fun BehanceHabitCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Right Interactive Element (Frost Medallion / Instant Checkbox)
-                if (isWintering) {
+                // ── Primary Actions Cluster ──────────────────────────────
+                if (isNegative) {
+                    // Break Habit: "Stayed clean" & "I slipped" actions
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        // "Stayed clean" primary button
+                        Box(
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (localIsDone) cardAccent.copy(alpha = 0.16f) else cardAccent)
+                                .border(
+                                    1.dp,
+                                    if (localIsDone) cardAccent.copy(alpha = 0.4f) else cardAccent,
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .formaPressEffect(targetScale = 0.92f) {
+                                    if (isReadOnly) {
+                                        onReadOnlyAttempt()
+                                    } else {
+                                        handleToggleWithBurst()
+                                    }
+                                }
+                                .padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = if (localIsDone) cardAccent else Color.White,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = if (localIsDone) "Stayed clean" else "Stayed clean",
+                                    style = FormaTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (localIsDone) cardAccent else Color.White,
+                                    fontSize = 11.5.sp
+                                )
+                            }
+                        }
+
+                        // "I slipped" subtle button
+                        if (!isReadOnly) {
+                            Text(
+                                text = "I slipped",
+                                style = FormaTheme.typography.labelSmall,
+                                color = colors.textTertiary,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.sp,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { showSlipConfirmation = true }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                } else if (isWintering) {
                     Box(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(colors.accentSoft)
-                            .border(1.dp, colors.accent.copy(alpha = 0.35f), CircleShape)
-                            .formaPressEffect(targetScale = 0.92f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onClick()
-                            },
+                            .border(1.dp, colors.accent.copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AcUnit,
-                            contentDescription = "Wintering - Streak Preserved",
+                            contentDescription = "Frozen",
                             tint = colors.accent,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 } else if (isSkipped) {
@@ -630,25 +781,24 @@ fun BehanceHabitCard(
                         )
                     }
                 } else {
-                    // Checkbox with Spark Burst Canvas & Instant Spring Toggle
+                    // Build Habit: Animated Spring Toggle Checkbox with Spark Burst
                     Box(
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(38.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         if (sparkProgress.value > 0f) {
-                            Canvas(modifier = Modifier.size(36.dp)) {
+                            Canvas(modifier = Modifier.size(38.dp)) {
                                 val center = Offset(size.width / 2f, size.height / 2f)
                                 val progress = sparkProgress.value
                                 val radius = 13.dp.toPx() + (progress * 9.dp.toPx())
                                 val alpha = (1f - progress).coerceIn(0f, 1f)
-
                                 val particleCount = 6
                                 for (i in 0 until particleCount) {
                                     val angle = (i * (360.0 / particleCount) + 15.0) * (Math.PI / 180.0)
                                     val x = center.x + (radius * cos(angle)).toFloat()
                                     val y = center.y + (radius * sin(angle)).toFloat()
                                     drawCircle(
-                                        color = habitAccent.copy(alpha = alpha),
+                                        color = cardAccent.copy(alpha = alpha),
                                         radius = (2.5.dp.toPx() * (1f - progress)).coerceAtLeast(1f),
                                         center = Offset(x, y)
                                     )
@@ -662,13 +812,13 @@ fun BehanceHabitCard(
                                     scaleX = checkScale.value
                                     scaleY = checkScale.value
                                 }
-                                .size(28.dp)
+                                .size(32.dp)
                                 .clip(CircleShape)
-                                .background(if (localIsDone) habitAccent.copy(alpha = if (isReadOnly) 0.6f else 1f) else Color.Transparent)
+                                .background(if (localIsDone) cardAccent else Color.Transparent)
                                 .border(
-                                    1.5.dp,
-                                    if (localIsDone) habitAccent.copy(alpha = if (isReadOnly) 0.6f else 1f) else colors.border.copy(alpha = if (isReadOnly) 0.5f else 1f),
-                                    CircleShape
+                                    width = 1.5.dp,
+                                    color = if (localIsDone) cardAccent else colors.border.copy(alpha = 0.8f),
+                                    shape = CircleShape
                                 )
                                 .clickable {
                                     if (isReadOnly) {
@@ -685,7 +835,7 @@ fun BehanceHabitCard(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = "Completed",
                                     tint = colors.onAccent,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                         }
@@ -694,30 +844,57 @@ fun BehanceHabitCard(
             }
         }
     }
-}
 
-private data class BehanceCardData(
-    val title: String,
-    val iconKey: String,
-    val colorTagHex: String,
-    val subtitle: String,
-    val isDone: Boolean,
-    val isPeachTile: Boolean,
-    val cueText: String? = null,
-    val isWintering: Boolean = false,
-    val isSkipped: Boolean = false,
-    val isHabit: Boolean = false,
-    val isNegative: Boolean = false,
-    val totalSubtasks: Int = 0,
-    val doneSubtasks: Int = 0
-) {
-    val subtasksProgress: Float
-        get() = if (totalSubtasks > 0) doneSubtasks.toFloat() / totalSubtasks.toFloat() else 0f
+    // Gentle, non-shaming Slip Confirmation Dialog
+    if (showSlipConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showSlipConfirmation = false },
+            containerColor = colors.surface,
+            title = {
+                Text(
+                    text = "Starting again",
+                    style = FormaTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "Every moment is a chance to begin again. Resetting your current streak timer honors your courage and keeps your longest run recorded.",
+                    style = FormaTheme.typography.bodyMedium,
+                    color = colors.textSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showSlipConfirmation = false
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onSlip()
+                    }
+                ) {
+                    Text(
+                        text = "Reset Timer",
+                        fontWeight = FontWeight.Bold,
+                        color = cardAccent
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSlipConfirmation = false }) {
+                    Text(
+                        text = "Cancel",
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textSecondary
+                    )
+                }
+            }
+        )
+    }
 }
 
 private fun formatBehanceTiming(startTimeStr: String?, endTimeStr: String?): String {
     if (startTimeStr == null) return "Anytime today"
-
     val formatter12h = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
     val startParsed = try { LocalTime.parse(startTimeStr) } catch (_: Exception) { null }
     val endParsed = try { endTimeStr?.let { LocalTime.parse(it) } } catch (_: Exception) { null }
@@ -726,7 +903,7 @@ private fun formatBehanceTiming(startTimeStr: String?, endTimeStr: String?): Str
 
     if (endParsed != null && startParsed != null) {
         val minutes = ChronoUnit.MINUTES.between(startParsed, endParsed)
-        return "$formattedStart • ${minutes} min"
+        return "$formattedStart · ${minutes} min"
     }
 
     return formattedStart

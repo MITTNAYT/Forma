@@ -73,22 +73,31 @@ fun HabitContextMenuSheet(
     val (title, iconKey, subtitle, streak, isDone, isSkipped, isWintering, accentColor) = when (item) {
         is TodayScheduleItem.HabitItem -> {
             val habit = item.habit
-            val timeDesc = when (habit.timeOfDay) {
-                TimeOfDay.MORNING -> "Morning • 15 min"
-                TimeOfDay.AFTERNOON -> "Afternoon • 25 min"
-                TimeOfDay.EVENING -> "Evening • 20 min"
-                TimeOfDay.ANYTIME -> "Anytime today"
-            }
             val accent = try {
-                Color(android.graphics.Color.parseColor(habit.colorTag))
+                if (!habit.colorTag.isNullOrBlank()) {
+                    Color(android.graphics.Color.parseColor(habit.colorTag))
+                } else null
             } catch (_: Exception) {
-                colors.accent
+                null
+            } ?: if (habit.isNegative) colors.accentMuted else colors.accent
+
+            val timeDesc = if (habit.isNegative) {
+                if (habit.cleanDaysCount > 0) "${habit.cleanDaysCount}d clean · ${habit.urgesDeflected} deflected"
+                else "${habit.cleanHoursCount}h clean · Fresh start"
+            } else {
+                when (habit.timeOfDay) {
+                    TimeOfDay.MORNING -> "Morning · 15 min"
+                    TimeOfDay.AFTERNOON -> "Afternoon · 25 min"
+                    TimeOfDay.EVENING -> "Evening · 20 min"
+                    TimeOfDay.ANYTIME -> "Anytime today"
+                }
             }
+            val streak = if (habit.isNegative) habit.cleanDaysCount else item.currentStreak
             Octad(
                 habit.name,
                 habit.icon,
                 timeDesc,
-                item.currentStreak,
+                streak,
                 item.isDoneToday,
                 item.isSkippedToday,
                 habit.isWintering,

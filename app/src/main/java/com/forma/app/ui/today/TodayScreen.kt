@@ -859,7 +859,8 @@ fun TodayScreen(
                 item { Spacer(modifier = Modifier.height(6.dp)) }
 
                 // 6. Mindful Habits & Tasks List (Filtered)
-                if (daySchedule != null) {                    if (displayedItems.isEmpty()) {
+                if (daySchedule != null) {
+                    if (displayedItems.isEmpty()) {
                         item {
                             EmptyPeacefulState(
                                 onAddTask = { onNavigateToAddTask(DateUtils.formatDateIso(selectedDate)) }
@@ -973,6 +974,11 @@ fun TodayScreen(
                                 onRideUrge = {
                                     if (scheduleItem is TodayScheduleItem.HabitItem) {
                                         urgeSurferTargetHabit = scheduleItem.habit
+                                    }
+                                },
+                                onSlip = {
+                                    if (scheduleItem is TodayScheduleItem.HabitItem) {
+                                        viewModel.resetCleanStreak(scheduleItem.habit.id)
                                     }
                                 },
                                 onToggle = {
