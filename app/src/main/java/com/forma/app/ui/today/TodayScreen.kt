@@ -53,7 +53,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import com.forma.app.ui.today.components.AiStudioSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -107,7 +106,6 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import com.forma.app.ui.today.components.EmptyPeacefulState
-import com.forma.app.ui.today.components.TodayFilterChip
 import com.forma.app.ui.today.components.RitualStackDeck
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
@@ -148,6 +146,7 @@ fun TodayScreen(
     var urgeSurferTargetHabit by remember { mutableStateOf<com.forma.app.domain.model.Habit?>(null) }
     var celebrationInfo by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var isStackViewMode by rememberSaveable { mutableStateOf(false) }
+    var showBreakHabitSheet by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val today = remember { LocalDate.now() }
     val isFuture = remember(selectedDate, today) { selectedDate.isAfter(today) }
@@ -863,7 +862,8 @@ fun TodayScreen(
                     if (displayedItems.isEmpty()) {
                         item {
                             EmptyPeacefulState(
-                                onAddTask = { onNavigateToAddTask(DateUtils.formatDateIso(selectedDate)) }
+                                onBuildHabit = { onNavigateToAddTask(DateUtils.formatDateIso(selectedDate)) },
+                                onBreakHabit = { showBreakHabitSheet = true }
                             )
                         }
                     } else if (isStackViewMode) {
@@ -965,7 +965,7 @@ fun TodayScreen(
                             BehanceHabitCard(
                                 item = scheduleItem,
                                 index = index,
-                                modifier = Modifier,
+                                modifier = Modifier.formaStaggeredEntrance(index),
                                 isReadOnly = isDateLocked,
                                 onReadOnlyAttempt = notifyDateLocked,
                                 onLongClick = {
@@ -1286,6 +1286,15 @@ fun TodayScreen(
         )
     }
 
+
+    if (showBreakHabitSheet) {
+        com.forma.app.ui.timeline.components.AddEditTimelineSheet(
+            selectedDate = DateUtils.formatDateIso(selectedDate),
+            initialCreationType = com.forma.app.ui.timeline.CreationType.HABIT,
+            initialNegative = true,
+            onDismiss = { showBreakHabitSheet = false }
+        )
+    }
 
     editingHabitId?.let { habitId ->
         com.forma.app.ui.timeline.components.AddEditTimelineSheet(

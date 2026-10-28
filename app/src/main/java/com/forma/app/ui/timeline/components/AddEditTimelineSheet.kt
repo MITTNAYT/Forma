@@ -84,6 +84,7 @@ fun AddEditTimelineSheet(
     itemId: String? = null,
     selectedDate: String? = null,
     initialCreationType: CreationType? = null,
+    initialNegative: Boolean = false,
     onDismiss: () -> Unit,
     viewModel: AddEditTimelineViewModel = hiltViewModel()
 ) {
@@ -96,6 +97,9 @@ fun AddEditTimelineSheet(
         viewModel.initialize(itemId, selectedDate)
         if (initialCreationType != null && itemId == null) {
             viewModel.setCreationType(initialCreationType)
+        }
+        if (initialNegative && itemId == null) {
+            viewModel.setIsNegative(true)
         }
     }
 
