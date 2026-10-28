@@ -39,6 +39,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val IS_BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("is_biometric_lock_enabled")
         val IS_PRIVACY_MASKING_ENABLED = booleanPreferencesKey("is_privacy_masking_enabled")
         val HAS_CONSENTED_DATA_COOKIES = booleanPreferencesKey("has_consented_data_cookies")
+        val LOCK_TIMEOUT = stringPreferencesKey("lock_timeout")
     }
 
     override val chronotype: Flow<com.forma.app.domain.model.Chronotype> = context.dataStore.data.map { preferences ->
@@ -47,6 +48,16 @@ class UserPreferencesRepositoryImpl @Inject constructor(
             com.forma.app.domain.model.Chronotype.valueOf(typeStr)
         } catch (_: Exception) {
             com.forma.app.domain.model.Chronotype.BEAR
+        }
+    }
+
+    
+    override val lockTimeout: Flow<com.forma.app.domain.repository.LockTimeout> = context.dataStore.data.map { preferences ->
+        val timeoutStr = preferences[PreferencesKeys.LOCK_TIMEOUT] ?: com.forma.app.domain.repository.LockTimeout.ONE_MINUTE.name
+        try {
+            com.forma.app.domain.repository.LockTimeout.valueOf(timeoutStr)
+        } catch (_: Exception) {
+            com.forma.app.domain.repository.LockTimeout.ONE_MINUTE
         }
     }
 
@@ -160,6 +171,13 @@ class UserPreferencesRepositoryImpl @Inject constructor(
     override suspend fun setChronotype(chronotype: com.forma.app.domain.model.Chronotype) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.CHRONOTYPE] = chronotype.name
+        }
+    }
+
+    
+    override suspend fun setLockTimeout(timeout: com.forma.app.domain.repository.LockTimeout) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LOCK_TIMEOUT] = timeout.name
         }
     }
 

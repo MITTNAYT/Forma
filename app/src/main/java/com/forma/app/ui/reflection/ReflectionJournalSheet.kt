@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import com.forma.app.core.designsystem.FormaTheme
 import com.forma.app.core.designsystem.haptics.rememberZenHaptics
 import com.forma.app.core.designsystem.motion.formaPressEffect
-import com.forma.app.core.security.BiometricLockManager
 import com.forma.app.domain.model.DailyReflection
 import com.forma.app.domain.model.EnergyLevel
 import java.time.LocalDate
@@ -65,106 +64,14 @@ fun ReflectionJournalSheet(
     val zenHaptics = rememberZenHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val reflections by viewModel.recentReflections.collectAsState()
-    val isBiometricLockEnabled by viewModel.isBiometricLockEnabled.collectAsState()
-    var isUnlocked by remember { mutableStateOf(false) }
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val activity = context as? androidx.fragment.app.FragmentActivity
-    val biometricManager = remember { BiometricLockManager() }
-
-    androidx.compose.runtime.LaunchedEffect(isBiometricLockEnabled) {
-        if (isBiometricLockEnabled && !isUnlocked && activity != null) {
-            biometricManager.promptAuthentication(
-                activity = activity,
-                title = "Sanctuary Lock",
-                subtitle = "Verify identity to view your mindful journal",
-                onSuccess = { isUnlocked = true },
-                onError = { /* fallback to button */ }
-            )
-        } else if (!isBiometricLockEnabled) {
-            isUnlocked = true
-        }
-    }
-
+    // App-level biometric lock in MainActivity already guards the entire application.
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = colors.background,
         dragHandle = null
     ) {
-        if (isBiometricLockEnabled && !isUnlocked) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.60f)
-                    .padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(colors.accentSoft),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Spa,
-                        contentDescription = "Locked",
-                        tint = colors.accent,
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Text(
-                    text = "Sanctuary Locked",
-                    style = FormaTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
-                    fontSize = 20.sp
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Your private reflections, emotions, and keystones are guarded by biometric sanctuary encryption.",
-                    style = FormaTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.accent)
-                        .formaPressEffect {
-                            if (activity != null) {
-                                biometricManager.promptAuthentication(
-                                    activity = activity,
-                                    title = "Sanctuary Lock",
-                                    subtitle = "Verify identity to view your mindful journal",
-                                    onSuccess = { isUnlocked = true },
-                                    onError = { /* stay locked */ }
-                                )
-                            }
-                        }
-                        .padding(horizontal = 24.dp, vertical = 14.dp)
-                ) {
-                    Text(
-                        text = "Unlock Sanctuary",
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onAccent,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-        } else {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -286,7 +193,6 @@ fun ReflectionJournalSheet(
             }
         }
     }
-}
 }
 
 @Composable
@@ -472,6 +378,8 @@ private fun ReflectionCard(
                     }
                 }
             }
-        }
+
     }
+}
+
 }

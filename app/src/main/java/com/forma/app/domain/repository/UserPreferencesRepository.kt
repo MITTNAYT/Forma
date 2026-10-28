@@ -31,6 +31,12 @@ enum class ThemeMode(val displayName: String) {
     DARK("Warm Dark")
 }
 
+enum class LockTimeout(val seconds: Long, val displayName: String) {
+    IMMEDIATELY(0L, "Immediately"),
+    ONE_MINUTE(60L, "1 min"),
+    FIVE_MINUTES(300L, "5 mins")
+}
+
 interface UserPreferencesRepository {
     val userName: Flow<String>
     val userHeadline: Flow<String>
@@ -42,6 +48,7 @@ interface UserPreferencesRepository {
     val isOnboardingCompleted: Flow<Boolean>
     val chronotype: Flow<com.forma.app.domain.model.Chronotype>
     val isBiometricLockEnabled: Flow<Boolean>
+    val lockTimeout: Flow<LockTimeout>
     val isPrivacyMaskingEnabled: Flow<Boolean>
     val hasConsentedToDataAndCookies: Flow<Boolean>
 
@@ -55,6 +62,7 @@ interface UserPreferencesRepository {
     suspend fun setOnboardingCompleted(completed: Boolean)
     suspend fun setChronotype(chronotype: com.forma.app.domain.model.Chronotype)
     suspend fun setBiometricLockEnabled(enabled: Boolean)
+    suspend fun setLockTimeout(timeout: LockTimeout)
     suspend fun setPrivacyMaskingEnabled(enabled: Boolean)
     suspend fun setConsentToDataAndCookies(consented: Boolean)
 

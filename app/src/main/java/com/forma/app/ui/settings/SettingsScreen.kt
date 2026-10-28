@@ -112,6 +112,9 @@ fun SettingsScreen(
     val currentTier by viewModel.currentTier.collectAsState()
     val userName by viewModel.userName.collectAsState()
     val isBiometricLockEnabled by viewModel.isBiometricLockEnabled.collectAsState()
+    val lockTimeout by viewModel.lockTimeout.collectAsState()
+    var biometricAlertMessage by remember { mutableStateOf<String?>(null) }
+    var showBiometricEnrollDialog by remember { mutableStateOf(false) }
 
     val authState by authViewModel.authState.collectAsState()
     val isSyncing by authViewModel.isSyncing.collectAsState()
@@ -423,15 +426,107 @@ fun SettingsScreen(
             }
             item {
                 SettingsCard {
+                    val activity = context as? androidx.fragment.app.FragmentActivity
                     SettingsToggleRow(
                         icon = Icons.Rounded.Shield,
                         title = "Biometric Lock",
-                        subtitle = "Require fingerprint or face unlock",
+                        subtitle = "Require fingerprint, face, or passcode to open Forma",
                         checked = isBiometricLockEnabled,
-                        onCheckedChange = { enabled ->
-                            viewModel.setBiometricLockEnabled(enabled)
+                        onCheckedChange = { targetState ->
+                            if (activity == null) return@SettingsToggleRow
+                            if (targetState) {
+                                when (viewModel.checkBiometricAvailability()) {
+                                    com.forma.app.core.security.BiometricAvailability.NO_HARDWARE -> {
+                                        biometricAlertMessage = "This device does not have biometric hardware."
+                                    }
+                                    com.forma.app.core.security.BiometricAvailability.NOT_ENROLLED -> {
+                                        showBiometricEnrollDialog = true
+                                    }
+                                    com.forma.app.core.security.BiometricAvailability.UNAVAILABLE -> {
+                                        Toast.makeText(context, "Biometrics are temporarily unavailable. Please try again.", Toast.LENGTH_SHORT).show()
+                                    }
+                                    com.forma.app.core.security.BiometricAvailability.AVAILABLE -> {
+                                        viewModel.requestToggleBiometricLock(activity, enable = true) { success, msg ->
+                                            if (success) {
+                                                Toast.makeText(context, "Biometric lock enabled", Toast.LENGTH_SHORT).show()
+                                            } else if (msg != "Cancelled") {
+                                                Toast.makeText(context, msg ?: "Authentication failed", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                viewModel.requestToggleBiometricLock(activity, enable = false) { success, msg ->
+                                    if (success) {
+                                        Toast.makeText(context, "Biometric lock disabled", Toast.LENGTH_SHORT).show()
+                                    } else if (msg != "Cancelled") {
+                                        Toast.makeText(context, msg ?: "Authentication failed", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
                         }
                     )
+                    if (isBiometricLockEnabled) {
+                        SettingsDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Auto-lock Delay",
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.textPrimary,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    text = "Re-lock when in background",
+                                    color = colors.textSecondary,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surfaceVariant)
+                                    .padding(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                listOf(
+                                    com.forma.app.domain.repository.LockTimeout.IMMEDIATELY to "Instant",
+                                    com.forma.app.domain.repository.LockTimeout.ONE_MINUTE to "1 min",
+                                    com.forma.app.domain.repository.LockTimeout.FIVE_MINUTES to "5 min"
+                                ).forEach { (timeout, label) ->
+                                    val isSelected = lockTimeout == timeout
+                                    val bg by animateColorAsState(if (isSelected) colors.accent else Color.Transparent, label = "timeout_bg")
+                                    val fg by animateColorAsState(if (isSelected) colors.onAccent else colors.textSecondary, label = "timeout_fg")
+                                    Box(
+                                        modifier = Modifier
+                                            .height(32.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(bg)
+                                            .clickable {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.setLockTimeout(timeout)
+                                            }
+                                            .padding(horizontal = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = fg,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     SettingsDivider()
                     SettingsTapRow(
                         icon = Icons.AutoMirrored.Rounded.Article,
@@ -853,6 +948,76 @@ fun SettingsScreen(
                 showHelpSupportSheet = false
                 showSanctuaryTour = true
             }
+        )
+    }
+
+
+    if (showBiometricEnrollDialog) {
+        AlertDialog(
+            onDismissRequest = { showBiometricEnrollDialog = false },
+            title = {
+                Text(
+                    text = "Screen Lock Required",
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                    fontSize = 18.sp
+                )
+            },
+            text = {
+                Text(
+                    text = "To enable Biometric Lock, please set up a fingerprint, face unlock, or screen lock passcode in Android Settings.",
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showBiometricEnrollDialog = false
+                    try {
+                        context.startActivity(viewModel.getBiometricEnrollmentIntent())
+                    } catch (_: Exception) {
+                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
+                    }
+                }) {
+                    Text("Open Settings", color = colors.accent, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBiometricEnrollDialog = false }) {
+                    Text("Cancel", color = colors.textSecondary)
+                }
+            },
+            containerColor = colors.surface,
+            shape = RoundedCornerShape(24.dp)
+        )
+    }
+
+    biometricAlertMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { biometricAlertMessage = null },
+            title = {
+                Text(
+                    text = "Biometric Security",
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                    fontSize = 18.sp
+                )
+            },
+            text = {
+                Text(
+                    text = msg,
+                    color = colors.textSecondary,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { biometricAlertMessage = null }) {
+                    Text("OK", color = colors.accent, fontWeight = FontWeight.Bold)
+                }
+            },
+            containerColor = colors.surface,
+            shape = RoundedCornerShape(24.dp)
         )
     }
 

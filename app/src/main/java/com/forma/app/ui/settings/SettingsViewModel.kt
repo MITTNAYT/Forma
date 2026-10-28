@@ -14,6 +14,10 @@ import com.forma.app.domain.repository.HabitRepository
 import com.forma.app.domain.repository.PaletteFamily
 import com.forma.app.domain.repository.ThemeMode
 import com.forma.app.domain.repository.UserPreferencesRepository
+import com.forma.app.domain.repository.LockTimeout
+import com.forma.app.core.security.BiometricLockManager
+import com.forma.app.core.security.BiometricAvailability
+import androidx.fragment.app.FragmentActivity
 import com.forma.app.domain.usecase.ExportDataUseCase
 import com.forma.app.domain.usecase.ImportDataUseCase
 import com.forma.app.ui.mindfulness.ZenSummaryData
@@ -36,7 +40,8 @@ class SettingsViewModel @Inject constructor(
     private val importDataUseCase: ImportDataUseCase,
     private val dailyReflectionRepository: DailyReflectionRepository,
     private val focusTrackerRepository: FocusTrackerRepository,
-    private val habitRepository: HabitRepository
+    private val habitRepository: HabitRepository,
+    private val biometricLockManager: BiometricLockManager
 ) : ViewModel() {
 
     val userName: StateFlow<String> = preferencesRepository.userName
@@ -60,6 +65,10 @@ class SettingsViewModel @Inject constructor(
     val chronotype: StateFlow<com.forma.app.domain.model.Chronotype> = preferencesRepository.chronotype
         .stateIn(viewModelScope, SharingStarted.Eagerly, com.forma.app.domain.model.Chronotype.BEAR)
 
+    
+    val lockTimeout: StateFlow<LockTimeout> = preferencesRepository.lockTimeout
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LockTimeout.ONE_MINUTE)
+
     val isBiometricLockEnabled: StateFlow<Boolean> = preferencesRepository.isBiometricLockEnabled
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -79,6 +88,45 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             preferencesRepository.setChronotype(chronotype)
         }
+    }
+
+    
+    fun setLockTimeout(timeout: LockTimeout) {
+        viewModelScope.launch {
+            preferencesRepository.setLockTimeout(timeout)
+        }
+    }
+
+    fun checkBiometricAvailability(): BiometricAvailability {
+        return biometricLockManager.checkAvailability()
+    }
+
+    fun getBiometricEnrollmentIntent() = biometricLockManager.getEnrollmentIntent()
+
+    fun requestToggleBiometricLock(
+        activity: FragmentActivity,
+        enable: Boolean,
+        onComplete: (success: Boolean, message: String?) -> Unit
+    ) {
+        val title = if (enable) "Enable Biometric Lock" else "Disable Biometric Lock"
+        val subtitle = if (enable) "Confirm identity to enable security lock" else "Confirm identity to disable security lock"
+        biometricLockManager.promptAuthentication(
+            activity = activity,
+            title = title,
+            subtitle = subtitle,
+            onSuccess = {
+                viewModelScope.launch {
+                    preferencesRepository.setBiometricLockEnabled(enable)
+                    onComplete(true, null)
+                }
+            },
+            onError = { _, err ->
+                onComplete(false, err)
+            },
+            onCancel = {
+                onComplete(false, "Cancelled")
+            }
+        )
     }
 
     fun setBiometricLockEnabled(enabled: Boolean) {
