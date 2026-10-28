@@ -4,12 +4,17 @@ object Constants {
     const val DATABASE_NAME = "forma_db"
     const val PREFERENCES_NAME = "forma_preferences"
 
+    // System Notification Channels
     const val NOTIFICATION_CHANNEL_HABITS_ID = "forma_habits_channel"
-    const val NOTIFICATION_CHANNEL_HABITS_NAME = "Forma Ritual Reminders"
+    const val NOTIFICATION_CHANNEL_HABITS_NAME = "Habit Reminders"
     const val NOTIFICATION_CHANNEL_TASKS_ID = "forma_tasks_channel"
-    const val NOTIFICATION_CHANNEL_TASKS_NAME = "Forma Task Reminders"
+    const val NOTIFICATION_CHANNEL_TASKS_NAME = "Task Reminders"
+    const val NOTIFICATION_CHANNEL_FOCUS_ID = "forma_focus_channel"
+    const val NOTIFICATION_CHANNEL_FOCUS_NAME = "Focus Timer"
+    const val NOTIFICATION_CHANNEL_NUDGES_ID = "forma_nudges_channel"
+    const val NOTIFICATION_CHANNEL_NUDGES_NAME = "Gentle Nudges"
 
-    // Signature Behance natural palette tags
+    // Signature natural palette tags
     val COLOR_TAGS = listOf(
         "#485938", // Forest Sage Green
         "#EAA036", // Warm Amber Gold

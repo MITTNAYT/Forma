@@ -351,7 +351,8 @@ class AddEditTimelineViewModel @Inject constructor(
                         habitId = habit.id,
                         habitName = habit.name,
                         habitIcon = habit.icon,
-                        minutesFromMidnight = remMinutes
+                        minutesFromMidnight = remMinutes,
+                        isNegative = habit.isNegative
                     )
                 } else {
                     notificationHelper.cancelHabitAlarm(habit.id)

@@ -38,6 +38,8 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Shield
@@ -389,7 +391,68 @@ fun SettingsScreen(
                 )
             }
             item {
+                val deliveryStatus = remember(context) { viewModel.getNotificationDeliveryStatus() }
                 SettingsCard {
+                    // Delivery Status Alert if blocked
+                    deliveryStatus.blockerMessage?.let { blocker ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.accentSoft)
+                                .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                .padding(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.WarningAmber,
+                                        contentDescription = null,
+                                        tint = colors.accent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = blocker,
+                                        color = colors.textPrimary,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.accent)
+                                        .clickable {
+                                            if (!deliveryStatus.areNotificationsEnabled) {
+                                                viewModel.openNotificationSettings(context)
+                                            } else if (!deliveryStatus.canScheduleExactAlarms) {
+                                                viewModel.openExactAlarmSettings(context)
+                                            } else {
+                                                viewModel.openBatterySettings(context)
+                                            }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = "Fix",
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.onAccent,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                        SettingsDivider()
+                    }
+
                     SettingsToggleRow(
                         icon = Icons.Rounded.WbSunny,
                         title = "Morning Nudge",
@@ -409,6 +472,16 @@ fun SettingsScreen(
                         onCheckedChange = {
                             eveningReminderEnabled = it
                             viewModel.toggleEveningReminder(context, it)
+                        }
+                    )
+                    SettingsDivider()
+                    SettingsTapRow(
+                        icon = Icons.Rounded.NotificationsActive,
+                        title = "Send test notification",
+                        subtitle = "Verify sound, banner & action buttons",
+                        onClick = {
+                            viewModel.sendTestNotification()
+                            Toast.makeText(context, "Test notification dispatched", Toast.LENGTH_SHORT).show()
                         }
                     )
                 }

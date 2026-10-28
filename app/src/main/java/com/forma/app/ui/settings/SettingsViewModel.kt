@@ -148,11 +148,21 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun sendTestNotification() {
-        notificationHelper.showHabitNotification(
-            habitId = "test_mindful_ritual",
-            habitName = "Morning Sunlight & Breath",
-            habitIcon = "wb_sunny"
-        )
+        notificationHelper.showTestNotification()
+    }
+
+    fun getNotificationDeliveryStatus() = notificationHelper.getDeliveryStatus()
+
+    fun openNotificationSettings(context: Context) {
+        context.startActivity(notificationHelper.getAppNotificationSettingsIntent())
+    }
+
+    fun openExactAlarmSettings(context: Context) {
+        context.startActivity(notificationHelper.getExactAlarmSettingIntent())
+    }
+
+    fun openBatterySettings(context: Context) {
+        context.startActivity(notificationHelper.getBatteryOptimizationIntent())
     }
 
     fun exportJson(activityContext: Context) {

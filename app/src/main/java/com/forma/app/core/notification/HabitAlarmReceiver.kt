@@ -16,13 +16,25 @@ class HabitAlarmReceiver : BroadcastReceiver() {
         val habitId = intent.getStringExtra("HABIT_ID") ?: return
         val habitName = intent.getStringExtra("HABIT_NAME") ?: "Habit"
         val habitIcon = intent.getStringExtra("HABIT_ICON") ?: "target"
+        val isNegative = intent.getBooleanExtra("IS_NEGATIVE", false)
         val minutesFromMidnight = intent.getIntExtra("MINUTES_FROM_MIDNIGHT", -1)
 
-        notificationHelper.showHabitNotification(habitId, habitName, habitIcon)
+        notificationHelper.showHabitNotification(
+            habitId = habitId,
+            habitName = habitName,
+            habitIcon = habitIcon,
+            isNegative = isNegative
+        )
 
-        // Re-schedule for the next day so daily alarms recur automatically
+        // Re-schedule for the next day so repeating alarms recur automatically
         if (minutesFromMidnight >= 0) {
-            notificationHelper.scheduleHabitAlarm(habitId, habitName, habitIcon, minutesFromMidnight)
+            notificationHelper.scheduleHabitAlarm(
+                habitId = habitId,
+                habitName = habitName,
+                habitIcon = habitIcon,
+                minutesFromMidnight = minutesFromMidnight,
+                isNegative = isNegative
+            )
         }
     }
 }

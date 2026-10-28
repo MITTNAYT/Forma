@@ -120,7 +120,8 @@ class HabitsViewModel @Inject constructor(
                     habitId = habit.id,
                     habitName = habit.name,
                     habitIcon = habit.icon,
-                    minutesFromMidnight = minutes
+                    minutesFromMidnight = minutes,
+                    isNegative = habit.isNegative
                 )
             }
         }

@@ -6,7 +6,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.forma.app.MainActivity
@@ -16,6 +19,23 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
+
+data class NotificationDeliveryStatus(
+    val areNotificationsEnabled: Boolean,
+    val canScheduleExactAlarms: Boolean,
+    val isBatteryOptimizationIgnored: Boolean
+) {
+    val isFullyOptimal: Boolean
+        get() = areNotificationsEnabled && canScheduleExactAlarms && isBatteryOptimizationIgnored
+
+    val blockerMessage: String?
+        get() = when {
+            !areNotificationsEnabled -> "Notifications are disabled in Android Settings."
+            !canScheduleExactAlarms -> "Exact alarms are disabled. Reminders may be delayed."
+            !isBatteryOptimizationIgnored -> "Battery saver may pause notifications in the background."
+            else -> null
+        }
+}
 
 @Singleton
 class NotificationHelper @Inject constructor(
@@ -28,12 +48,15 @@ class NotificationHelper @Inject constructor(
 
     private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
             val habitsChannel = NotificationChannel(
                 Constants.NOTIFICATION_CHANNEL_HABITS_ID,
                 Constants.NOTIFICATION_CHANNEL_HABITS_NAME,
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Daily habit schedule alerts"
+                description = "Daily reminders for building and breaking habits"
+                enableVibration(true)
             }
 
             val tasksChannel = NotificationChannel(
@@ -42,43 +65,123 @@ class NotificationHelper @Inject constructor(
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Structured timeline task reminders"
+                enableVibration(true)
             }
 
-            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val focusChannel = NotificationChannel(
+                Constants.NOTIFICATION_CHANNEL_FOCUS_ID,
+                Constants.NOTIFICATION_CHANNEL_FOCUS_NAME,
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = "Ongoing timer countdowns and active focus sessions"
+                setShowBadge(false)
+            }
+
+            val nudgesChannel = NotificationChannel(
+                Constants.NOTIFICATION_CHANNEL_NUDGES_ID,
+                Constants.NOTIFICATION_CHANNEL_NUDGES_NAME,
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Gentle morning intention and evening reflection prompts"
+            }
+
             notificationManager.createNotificationChannel(habitsChannel)
             notificationManager.createNotificationChannel(tasksChannel)
+            notificationManager.createNotificationChannel(focusChannel)
+            notificationManager.createNotificationChannel(nudgesChannel)
         }
     }
 
-    fun showHabitNotification(habitId: String, habitName: String, habitIcon: String) {
-        val intent = Intent(context, MainActivity::class.java).apply {
+    // ── Diagnostic / Delivery Status Checks ─────────────────────────
+
+    fun areNotificationsEnabled(): Boolean {
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    fun canScheduleExactAlarms(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.canScheduleExactAlarms()
+        } else {
+            true
+        }
+    }
+
+    fun isBatteryOptimizationIgnored(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
+        } else {
+            true
+        }
+    }
+
+    fun getDeliveryStatus(): NotificationDeliveryStatus {
+        return NotificationDeliveryStatus(
+            areNotificationsEnabled = areNotificationsEnabled(),
+            canScheduleExactAlarms = canScheduleExactAlarms(),
+            isBatteryOptimizationIgnored = isBatteryOptimizationIgnored()
+        )
+    }
+
+    fun getAppNotificationSettingsIntent(): Intent {
+        return Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+    }
+
+    fun getExactAlarmSettingIntent(): Intent {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = Uri.parse("package:${context.packageName}")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:${context.packageName}")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+        }
+    }
+
+    fun getBatteryOptimizationIntent(): Intent {
+        return Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+    }
+
+    // ── Habit & Task Notifications ──────────────────────────────────
+
+    fun showHabitNotification(
+        habitId: String,
+        habitName: String,
+        habitIcon: String,
+        isNegative: Boolean = false
+    ) {
+        val mainIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val pendingIntent = PendingIntent.getActivity(
+        val mainPendingIntent = PendingIntent.getActivity(
             context,
             habitId.hashCode(),
-            intent,
+            mainIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val completeIntent = Intent(context, HabitNotificationActionReceiver::class.java).apply {
-            action = HabitNotificationActionReceiver.ACTION_COMPLETE
-            putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ID, habitId)
-            putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_NAME, habitName)
-            putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ICON, habitIcon)
-        }
-        val completePendingIntent = PendingIntent.getBroadcast(
-            context,
-            (habitId + "_complete").hashCode(),
-            completeIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val builder = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_HABITS_ID)
+            .setSmallIcon(R.drawable.ic_stat_leaf)
+            .setContentTitle(habitName)
+            .setContentIntent(mainPendingIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
 
         val snoozeIntent = Intent(context, HabitNotificationActionReceiver::class.java).apply {
             action = HabitNotificationActionReceiver.ACTION_SNOOZE
             putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ID, habitId)
             putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_NAME, habitName)
             putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ICON, habitIcon)
+            putExtra(HabitNotificationActionReceiver.EXTRA_IS_NEGATIVE, isNegative)
         }
         val snoozePendingIntent = PendingIntent.getBroadcast(
             context,
@@ -87,21 +190,93 @@ class NotificationHelper @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        if (!isNegative) {
+            // Build Habit
+            builder.setContentText("Time for your daily practice.")
+
+            val completeIntent = Intent(context, HabitNotificationActionReceiver::class.java).apply {
+                action = HabitNotificationActionReceiver.ACTION_COMPLETE
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ID, habitId)
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_NAME, habitName)
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ICON, habitIcon)
+                putExtra(HabitNotificationActionReceiver.EXTRA_IS_NEGATIVE, false)
+            }
+            val completePendingIntent = PendingIntent.getBroadcast(
+                context,
+                (habitId + "_complete").hashCode(),
+                completeIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            builder.addAction(R.drawable.ic_stat_leaf, "Done", completePendingIntent)
+            builder.addAction(R.drawable.ic_stat_leaf, "Snooze 10m", snoozePendingIntent)
+        } else {
+            // Break Habit
+            builder.setContentText("Daily check-in: staying clean.")
+
+            val cleanIntent = Intent(context, HabitNotificationActionReceiver::class.java).apply {
+                action = HabitNotificationActionReceiver.ACTION_STAYED_CLEAN
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ID, habitId)
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_NAME, habitName)
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ICON, habitIcon)
+                putExtra(HabitNotificationActionReceiver.EXTRA_IS_NEGATIVE, true)
+            }
+            val cleanPendingIntent = PendingIntent.getBroadcast(
+                context,
+                (habitId + "_clean").hashCode(),
+                cleanIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val slippedIntent = Intent(context, HabitNotificationActionReceiver::class.java).apply {
+                action = HabitNotificationActionReceiver.ACTION_SLIPPED
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ID, habitId)
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_NAME, habitName)
+                putExtra(HabitNotificationActionReceiver.EXTRA_HABIT_ICON, habitIcon)
+                putExtra(HabitNotificationActionReceiver.EXTRA_IS_NEGATIVE, true)
+            }
+            val slippedPendingIntent = PendingIntent.getBroadcast(
+                context,
+                (habitId + "_slipped").hashCode(),
+                slippedIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            builder.addAction(R.drawable.ic_stat_leaf, "Stayed clean", cleanPendingIntent)
+            builder.addAction(R.drawable.ic_stat_leaf, "I slipped", slippedPendingIntent)
+            builder.addAction(R.drawable.ic_stat_leaf, "Snooze 10m", snoozePendingIntent)
+        }
+
+        try {
+            NotificationManagerCompat.from(context).notify(habitId.hashCode(), builder.build())
+        } catch (_: SecurityException) {
+            // Notification permission revoked
+        }
+    }
+
+    fun showTestNotification() {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            999,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_HABITS_ID)
             .setSmallIcon(R.drawable.ic_stat_leaf)
-            .setContentTitle(habitName)
-            .setContentText("Time for your scheduled habit!")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentTitle("Forma Reminder Test")
+            .setContentText("Notifications and exact alarm delivery are functioning cleanly.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
-            .addAction(R.drawable.ic_stat_leaf, "Done", completePendingIntent)
-            .addAction(R.drawable.ic_stat_leaf, "Snooze 15m", snoozePendingIntent)
             .build()
 
         try {
-            NotificationManagerCompat.from(context).notify(habitId.hashCode(), notification)
+            NotificationManagerCompat.from(context).notify(999, notification)
         } catch (_: SecurityException) {
-            // Permission not granted
         }
     }
 
@@ -128,17 +303,25 @@ class NotificationHelper @Inject constructor(
         try {
             NotificationManagerCompat.from(context).notify(taskId.hashCode(), notification)
         } catch (_: SecurityException) {
-            // Permission not granted
         }
     }
 
-    fun scheduleHabitAlarm(habitId: String, habitName: String, habitIcon: String, minutesFromMidnight: Int) {
+    // ── Alarm Scheduling & Cancellation ─────────────────────────────
+
+    fun scheduleHabitAlarm(
+        habitId: String,
+        habitName: String,
+        habitIcon: String,
+        minutesFromMidnight: Int,
+        isNegative: Boolean = false
+    ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
         val intent = Intent(context, HabitAlarmReceiver::class.java).apply {
             putExtra("HABIT_ID", habitId)
             putExtra("HABIT_NAME", habitName)
             putExtra("HABIT_ICON", habitIcon)
+            putExtra("IS_NEGATIVE", isNegative)
             putExtra("MINUTES_FROM_MIDNIGHT", minutesFromMidnight)
         }
 
@@ -189,6 +372,63 @@ class NotificationHelper @Inject constructor(
             }
         } catch (_: SecurityException) {
             alarmManager.set(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pendingIntent)
+        }
+    }
+
+    fun scheduleHabitAlarmExactMillis(
+        habitId: String,
+        habitName: String,
+        habitIcon: String,
+        triggerAtMillis: Long,
+        isNegative: Boolean = false
+    ) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+        val intent = Intent(context, HabitAlarmReceiver::class.java).apply {
+            putExtra("HABIT_ID", habitId)
+            putExtra("HABIT_NAME", habitName)
+            putExtra("HABIT_ICON", habitIcon)
+            putExtra("IS_NEGATIVE", isNegative)
+            putExtra("MINUTES_FROM_MIDNIGHT", -1) // One-shot snooze
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            (habitId + "_snooze").hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (alarmManager.canScheduleExactAlarms()) {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                } else {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            } else {
+                alarmManager.setExact(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            }
+        } catch (_: SecurityException) {
+            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
     }
 
