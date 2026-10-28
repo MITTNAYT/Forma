@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.forma.app.core.designsystem.component.FormaCard
 import com.forma.app.core.designsystem.FormaTheme
 import com.forma.app.core.util.DateUtils
 import java.time.LocalDate
@@ -70,13 +71,8 @@ fun YearlyParchmentHeatmap(
         scrollState.scrollTo(scrollState.maxValue)
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
-            .padding(18.dp)
+    FormaCard(
+        modifier = modifier.fillMaxWidth()
     ) {
         Column {
             // Header
@@ -152,11 +148,10 @@ fun YearlyParchmentHeatmap(
                         weekDays.forEach { dateIso ->
                             val count = completionsByDate[dateIso] ?: 0
                             val cellColor = when {
-                                count == 0 -> colors.surfaceVariant.copy(alpha = 0.5f)
+                                count == 0 -> colors.surfaceVariant.copy(alpha = 0.45f)
                                 count in 1..2 -> colors.accentSoft.copy(alpha = 0.9f)
                                 count in 3..4 -> colors.accentMuted
-                                count in 5..6 -> colors.accent
-                                else -> Color(0xFF2E3D27)
+                                else -> colors.accent
                             }
 
                             val isSelected = selectedDayInfo?.first == dateIso
@@ -225,11 +220,10 @@ fun YearlyParchmentHeatmap(
                         fontSize = 9.5.sp
                     )
                     listOf(
-                        colors.surfaceVariant.copy(alpha = 0.5f),
+                        colors.surfaceVariant.copy(alpha = 0.45f),
                         colors.accentSoft.copy(alpha = 0.9f),
                         colors.accentMuted,
-                        colors.accent,
-                        Color(0xFF2E3D27)
+                        colors.accent
                     ).forEach { levelColor ->
                         Box(
                             modifier = Modifier

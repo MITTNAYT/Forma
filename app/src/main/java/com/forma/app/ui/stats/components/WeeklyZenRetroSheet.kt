@@ -252,15 +252,15 @@ fun WeeklyZenRetroSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFFFF8E7))
-                        .border(1.dp, Color(0xFFE5C07B), RoundedCornerShape(16.dp))
+                        .background(colors.surfaceVariant.copy(alpha = 0.7f))
+                        .border(1.dp, colors.border.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                         .padding(14.dp)
                 ) {
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Icon(
                             imageVector = Icons.Rounded.WarningAmber,
                             contentDescription = null,
-                            tint = Color(0xFFB58900),
+                            tint = colors.accent,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
@@ -269,14 +269,14 @@ fun WeeklyZenRetroSheet(
                                 text = "HABIT FRICTION DIAGNOSTIC",
                                 style = FormaTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFB58900),
+                                color = colors.accent,
                                 fontSize = 10.5.sp
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = recommendation,
                                 style = FormaTheme.typography.bodySmall,
-                                color = Color(0xFF584A2B),
+                                color = colors.textSecondary,
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp
                             )

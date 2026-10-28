@@ -238,7 +238,7 @@ fun RhythmDayDetailSheet(
                                     text = "${dayInfo.missedCount}",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
-                                    color = if (dayInfo.missedCount > 0) Color(0xFFC0392B) else colors.textTertiary
+                                    color = if (dayInfo.missedCount > 0) colors.accentMuted else colors.textTertiary
                                 )
                                 Text(
                                     text = "Missed",
@@ -421,20 +421,20 @@ fun RhythmDayDetailSheet(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFFC0392B).copy(alpha = 0.12f))
+                                            .background(colors.accentMuted.copy(alpha = 0.14f))
                                             .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Close,
                                             contentDescription = "Missed",
-                                            tint = Color(0xFFC0392B),
+                                            tint = colors.accentMuted,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = "Missed",
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFC0392B),
+                                            color = colors.accentMuted,
                                             fontSize = 11.sp
                                         )
                                     }

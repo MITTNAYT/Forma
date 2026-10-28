@@ -110,6 +110,11 @@ class StatsViewModel @Inject constructor(
     val isPro: StateFlow<Boolean> = billingRepository.isPro
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    val breakHabits: StateFlow<List<Habit>> = habitRepository.getAllHabits(includeArchived = false)
+        .combine(MutableStateFlow(Unit)) { habits, _ ->
+            habits.filter { it.isNegative }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     // 365-Day Parchment Heatmap Data (Strict Anti-Cheat: Reject future completions)
     val yearlyCompletions: StateFlow<Map<String, Int>> = habitRepository.getAllCompletions()
         .combine(MutableStateFlow(Unit)) { completions, _ ->
