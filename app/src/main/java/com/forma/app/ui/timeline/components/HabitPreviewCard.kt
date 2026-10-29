@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -44,6 +45,9 @@ fun HabitPreviewCard(
     icon: String,
     accentColor: Color,
     isNegative: Boolean,
+    isTask: Boolean = false,
+    startTime: String? = null,
+    endTime: String? = null,
     repeatDays: Set<Int>,
     hasReminder: Boolean,
     reminderHour: Int,
@@ -79,7 +83,11 @@ fun HabitPreviewCard(
                 fontSize = 10.sp
             )
             Text(
-                text = if (isNegative) "Break Habit" else "Build Habit",
+                text = when {
+                    isTask -> "Scheduled Task"
+                    isNegative -> "Break Habit"
+                    else -> "Build Habit"
+                },
                 style = FormaTheme.typography.labelSmall,
                 fontWeight = FontWeight.Medium,
                 color = accentColor,
@@ -123,7 +131,13 @@ fun HabitPreviewCard(
                 // Titles & subtitle
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = title.ifBlank { if (isNegative) "Habit to Break" else "New Ritual" },
+                        text = title.ifBlank {
+                            when {
+                                isTask -> "New Task"
+                                isNegative -> "Habit to Break"
+                                else -> "New Ritual"
+                            }
+                        },
                         style = FormaTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (title.isNotBlank()) colors.textPrimary else colors.textTertiary,
@@ -134,30 +148,40 @@ fun HabitPreviewCard(
 
                     Spacer(modifier = Modifier.height(2.dp))
 
-                    val subtitle = if (isNegative) {
-                        val daysClean = if (quitTimestamp != null) {
-                            val diff = System.currentTimeMillis() - quitTimestamp
-                            (diff / (1000L * 60 * 60 * 24)).coerceAtLeast(0L)
-                        } else 0L
-                        val cleanText = if (daysClean == 0L) "Starting clean" else "Clean for $daysClean days"
-                        if (triggerNotes.isNotBlank()) {
-                            "$cleanText · Trigger: ${triggerNotes.take(24)}"
-                        } else if (replacementHabitName != null) {
-                            "$cleanText · Instead: $replacementHabitName"
-                        } else {
-                            cleanText
+                    val subtitle = when {
+                        isTask -> {
+                            if (!startTime.isNullOrBlank() && !endTime.isNullOrBlank()) {
+                                "Today · $startTime - $endTime"
+                            } else {
+                                "Today · Focused task"
+                            }
                         }
-                    } else {
-                        val daysLabel = when {
-                            repeatDays.size == 7 -> "Every day"
-                            repeatDays.size == 5 && repeatDays.containsAll(listOf(1, 2, 3, 4, 5)) -> "Weekdays"
-                            else -> "${repeatDays.size} days/wk"
+                        isNegative -> {
+                            val daysClean = if (quitTimestamp != null) {
+                                val diff = System.currentTimeMillis() - quitTimestamp
+                                (diff / (1000L * 60 * 60 * 24)).coerceAtLeast(0L)
+                            } else 0L
+                            val cleanText = if (daysClean == 0L) "Starting clean" else "Clean for $daysClean days"
+                            if (triggerNotes.isNotBlank()) {
+                                "$cleanText · Trigger: ${triggerNotes.take(24)}"
+                            } else if (replacementHabitName != null) {
+                                "$cleanText · Instead: $replacementHabitName"
+                            } else {
+                                cleanText
+                            }
                         }
-                        if (hasReminder) {
-                            val timeStr = String.format(Locale.getDefault(), "%02d:%02d", reminderHour, reminderMinute)
-                            "$daysLabel · $timeStr"
-                        } else {
-                            daysLabel
+                        else -> {
+                            val daysLabel = when {
+                                repeatDays.size == 7 -> "Every day"
+                                repeatDays.size == 5 && repeatDays.containsAll(listOf(1, 2, 3, 4, 5)) -> "Weekdays"
+                                else -> "${repeatDays.size} days/wk"
+                            }
+                            if (hasReminder) {
+                                val timeStr = String.format(Locale.getDefault(), "%02d:%02d", reminderHour, reminderMinute)
+                                "$daysLabel · $timeStr"
+                            } else {
+                                daysLabel
+                            }
                         }
                     }
 
@@ -174,47 +198,77 @@ fun HabitPreviewCard(
                 Spacer(modifier = Modifier.width(10.dp))
 
                 // Right action badge / indicator
-                if (isNegative) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(accentColor.copy(alpha = 0.14f))
-                            .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shield,
-                                contentDescription = "Clean Status",
-                                tint = accentColor,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Clean",
-                                style = FormaTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = accentColor,
-                                fontSize = 11.sp
-                            )
+                when {
+                    isNegative -> {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(accentColor.copy(alpha = 0.14f))
+                                .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shield,
+                                    contentDescription = "Clean Status",
+                                    tint = accentColor,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Clean",
+                                    style = FormaTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accentColor,
+                                    fontSize = 11.sp
+                                )
+                            }
                         }
                     }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceVariant.copy(alpha = 0.7f))
-                            .border(1.5.dp, colors.border, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = "Complete Indicator",
-                            tint = colors.textTertiary,
-                            modifier = Modifier.size(16.dp)
-                        )
+                    isTask -> {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(accentColor.copy(alpha = 0.14f))
+                                .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = "Task Indicator",
+                                    tint = accentColor,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Task",
+                                    style = FormaTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accentColor,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(colors.surfaceVariant.copy(alpha = 0.7f))
+                                .border(1.5.dp, colors.border, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = "Complete Indicator",
+                                tint = colors.textTertiary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }

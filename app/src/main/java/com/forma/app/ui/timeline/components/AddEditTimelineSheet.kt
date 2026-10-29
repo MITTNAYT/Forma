@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Shield
@@ -117,10 +118,10 @@ fun AddEditTimelineSheet(
         }
     } else null
 
-    val targetAccent = if (uiState.isNegative) {
-        customPickedColor ?: colors.accentMuted
-    } else {
-        customPickedColor ?: colors.accent
+    val targetAccent = when {
+        uiState.creationType == CreationType.TASK -> customPickedColor ?: colors.accent
+        uiState.isNegative -> customPickedColor ?: colors.accentMuted
+        else -> customPickedColor ?: colors.accent
     }
 
     val animatedAccent by animateColorAsState(
@@ -162,21 +163,38 @@ fun AddEditTimelineSheet(
         uiState.availableHabits.find { it.id == uiState.replacementHabitId }?.name
     }
 
+    val taskSuggestions = listOf(
+        Pair("Deep Work Block", "code"),
+        Pair("Inbox Zero Sprint", "mail"),
+        Pair("Weekly Review", "target"),
+        Pair("Client Proposal", "edit"),
+        Pair("Workout Session", "workout"),
+        Pair("Study Session", "book")
+    )
+
     FormaBottomSheet(
         onDismissRequest = onDismiss,
         title = if (uiState.isEditMode) {
-            if (uiState.isNegative) "Edit Clean Streak" else "Edit Ritual"
+            when {
+                uiState.creationType == CreationType.TASK -> "Edit Task"
+                uiState.isNegative -> "Edit Clean Streak"
+                else -> "Edit Ritual"
+            }
         } else {
-            if (uiState.isNegative) "Break Bad Habit" else "New Ritual"
+            when {
+                uiState.creationType == CreationType.TASK -> "New Task"
+                uiState.isNegative -> "Break Bad Habit"
+                else -> "New Ritual"
+            }
         },
-        subtitle = if (uiState.isNegative) {
-            "Clean streak tracking & urge deflection"
-        } else {
-            "Daily rhythm & habit stacking"
+        subtitle = when {
+            uiState.creationType == CreationType.TASK -> "Focused single-day block & checklist"
+            uiState.isNegative -> "Clean streak tracking & urge deflection"
+            else -> "Daily rhythm & mindful consistency"
         },
         trailingAction = null
     ) {
-        // 1. Two-option segmented choice: "Build" / "Break" with animated sliding indicator
+        // 1. Three-option segmented choice: "Build" / "Break" / "Task" with animated sliding indicator
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -186,9 +204,14 @@ fun AddEditTimelineSheet(
                 .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
                 .padding(3.dp)
         ) {
-            val segmentWidth = maxWidth / 2
+            val segmentWidth = maxWidth / 3
+            val selectedIndex = when {
+                uiState.creationType == CreationType.TASK -> 2
+                uiState.isNegative -> 1
+                else -> 0
+            }
             val indicatorOffset by animateDpAsState(
-                targetValue = if (uiState.isNegative) segmentWidth else 0.dp,
+                targetValue = segmentWidth * selectedIndex,
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioLowBouncy),
                 label = "indicator_offset"
             )
@@ -212,24 +235,29 @@ fun AddEditTimelineSheet(
                         .clip(RoundedCornerShape(19.dp))
                         .formaPressEffect(targetScale = 0.96f) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.setCreationType(CreationType.HABIT)
                             viewModel.setIsNegative(false)
                         },
                     contentAlignment = Alignment.Center
                 ) {
+                    val isSelected = selectedIndex == 0
+                    val contentColor = if (isSelected) {
+                        if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                    } else colors.textSecondary
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.Spa,
                             contentDescription = null,
-                            tint = if (!uiState.isNegative) colors.onAccent else colors.textSecondary,
+                            tint = contentColor,
                             modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = "Build Habit",
+                            text = "Build",
                             style = FormaTheme.typography.labelSmall,
-                            fontWeight = if (!uiState.isNegative) FontWeight.Bold else FontWeight.Medium,
-                            color = if (!uiState.isNegative) colors.onAccent else colors.textSecondary,
-                            fontSize = 12.5.sp
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = contentColor,
+                            fontSize = 12.sp
                         )
                     }
                 }
@@ -242,28 +270,64 @@ fun AddEditTimelineSheet(
                         .clip(RoundedCornerShape(19.dp))
                         .formaPressEffect(targetScale = 0.96f) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.setCreationType(CreationType.HABIT)
                             viewModel.setIsNegative(true)
                         },
                     contentAlignment = Alignment.Center
                 ) {
+                    val isSelected = selectedIndex == 1
+                    val contentColor = if (isSelected) {
+                        if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                    } else colors.textSecondary
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.Shield,
                             contentDescription = null,
-                            tint = if (uiState.isNegative) {
-                                if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
-                            } else colors.textSecondary,
+                            tint = contentColor,
                             modifier = Modifier.size(15.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = "Break Habit",
+                            text = "Break",
                             style = FormaTheme.typography.labelSmall,
-                            fontWeight = if (uiState.isNegative) FontWeight.Bold else FontWeight.Medium,
-                            color = if (uiState.isNegative) {
-                                if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
-                            } else colors.textSecondary,
-                            fontSize = 12.5.sp
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = contentColor,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+
+                // Task tab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(19.dp))
+                        .formaPressEffect(targetScale = 0.96f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.setCreationType(CreationType.TASK)
+                            viewModel.setIsNegative(false)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val isSelected = selectedIndex == 2
+                    val contentColor = if (isSelected) {
+                        if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                    } else colors.textSecondary
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Task",
+                            style = FormaTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = contentColor,
+                            fontSize = 12.sp
                         )
                     }
                 }
@@ -272,12 +336,15 @@ fun AddEditTimelineSheet(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // 2. Live Habit Card Preview
+        // 2. Live Habit / Task Card Preview
         HabitPreviewCard(
             title = uiState.title,
             icon = uiState.icon,
             accentColor = animatedAccent,
             isNegative = uiState.isNegative,
+            isTask = uiState.creationType == CreationType.TASK,
+            startTime = if (uiState.creationType == CreationType.TASK) uiState.startTime else null,
+            endTime = if (uiState.creationType == CreationType.TASK) uiState.endTime else null,
             repeatDays = uiState.repeatDays,
             hasReminder = uiState.hasReminder,
             reminderHour = uiState.reminderHour,
@@ -480,7 +547,11 @@ fun AddEditTimelineSheet(
         Spacer(modifier = Modifier.height(10.dp))
 
         // Quick Suggestions Horizontal Row
-        val activeSuggestions = if (uiState.isNegative) breakSuggestions else buildSuggestions
+        val activeSuggestions = when {
+            uiState.creationType == CreationType.TASK -> taskSuggestions
+            uiState.isNegative -> breakSuggestions
+            else -> buildSuggestions
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -600,6 +671,8 @@ fun AddEditTimelineSheet(
             FormaButton(
                 text = if (uiState.isEditMode) {
                     "Save Changes"
+                } else if (uiState.creationType == CreationType.TASK) {
+                    "Create Task"
                 } else if (uiState.isNegative) {
                     "Begin Clean Streak"
                 } else {
@@ -626,7 +699,11 @@ fun AddEditTimelineSheet(
             containerColor = colors.surface,
             title = {
                 Text(
-                    text = if (uiState.isNegative) "Delete Clean Streak?" else "Delete Ritual?",
+                    text = when {
+                        uiState.creationType == CreationType.TASK -> "Delete Task?"
+                        uiState.isNegative -> "Delete Clean Streak?"
+                        else -> "Delete Ritual?"
+                    },
                     style = FormaTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary

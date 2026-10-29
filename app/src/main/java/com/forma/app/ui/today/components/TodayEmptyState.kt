@@ -38,7 +38,8 @@ import com.forma.app.core.designsystem.motion.formaPressEffect
 fun EmptyPeacefulState(
     onBuildHabit: () -> Unit,
     onBreakHabit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isReadOnly: Boolean = false
 ) {
     val colors = FormaTheme.colors
     val haptic = LocalHapticFeedback.current
@@ -69,7 +70,7 @@ fun EmptyPeacefulState(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "A calm, open slate",
+            text = if (isReadOnly) "Archived record" else "A calm, open slate",
             style = FormaTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = colors.textPrimary,
@@ -79,7 +80,8 @@ fun EmptyPeacefulState(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Every rhythm begins with a single mindful intention.\nChoose what you would like to cultivate today.",
+            text = if (isReadOnly) "Past days are preserved in historical stillness.\nNo rituals were tracked for this date."
+                else "Every rhythm begins with a single mindful intention.\nChoose what you would like to cultivate today.",
             style = FormaTheme.typography.bodyMedium,
             color = colors.textSecondary,
             textAlign = TextAlign.Center,
@@ -87,9 +89,10 @@ fun EmptyPeacefulState(
             lineHeight = 19.sp
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        if (!isReadOnly) {
+            Spacer(modifier = Modifier.height(24.dp))
 
-        Row(
+            Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -155,6 +158,7 @@ fun EmptyPeacefulState(
                     )
                 }
             }
+        }
         }
     }
 }

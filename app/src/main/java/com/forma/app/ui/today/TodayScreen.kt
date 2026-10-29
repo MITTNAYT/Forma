@@ -833,7 +833,8 @@ fun TodayScreen(
                         item {
                             EmptyPeacefulState(
                                 onBuildHabit = { onNavigateToAddTask(DateUtils.formatDateIso(selectedDate)) },
-                                onBreakHabit = { showBreakHabitSheet = true }
+                                onBreakHabit = { showBreakHabitSheet = true },
+                                isReadOnly = isDateLocked
                             )
                         }
                     } else if (isStackViewMode) {
