@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.SolidColor
@@ -66,14 +67,21 @@ val ZenColorPalette = listOf(
     Pair("#4E6542", "Matcha Green"),
     Pair("#637852", "Tea Leaf"),
     Pair("#8A9A86", "Sage"),
-    Pair("#3D5A40", "Forest"),
-    Pair("#D4A373", "Amber"),
+    Pair("#2D5A38", "Deep Pine"),
+    Pair("#3D5A40", "Forest Emerald"),
+    Pair("#556B2F", "Olive Grove"),
+    Pair("#D4A373", "Warm Amber"),
     Pair("#C27D60", "Terracotta"),
+    Pair("#C06C52", "Burned Clay"),
     Pair("#B5838D", "Dusty Rose"),
     Pair("#DDB892", "Warm Sand"),
+    Pair("#E07A5F", "Desert Sunset"),
     Pair("#4A6B82", "Slate Blue"),
-    Pair("#8377D1", "Lavender"),
-    Pair("#495057", "Charcoal")
+    Pair("#2B5366", "Ocean Teal"),
+    Pair("#3B5270", "Dusk Indigo"),
+    Pair("#8377D1", "Lavender Mist"),
+    Pair("#6B4B6E", "Wild Plum"),
+    Pair("#495057", "Minimal Charcoal")
 )
 
 private val Categories = listOf(
@@ -256,7 +264,7 @@ fun IconPickerDialog(
                             Icon(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = name,
-                                tint = Color.White,
+                                tint = if (c.luminance() > 0.55f) Color(0xFF111111) else Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -342,7 +350,9 @@ fun IconPickerDialog(
                         targetValue = if (isSelected) activeColor else colors.surfaceVariant.copy(alpha = 0.5f),
                         label = "category_chip_bg"
                     )
-                    val chipText = if (isSelected) Color.White else colors.textSecondary
+                    val chipText = if (isSelected) {
+                        if (activeColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                    } else colors.textSecondary
 
                     Box(
                         modifier = Modifier

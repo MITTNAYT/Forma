@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import java.util.UUID
 
 enum class HabitTemplateCategory(val displayName: String, val icon: String) {
+    BREAK_HABITS("Break Habits", "shield"),
     ESSENTIALS("Daily Essentials", "sun"),
     HEALTH_BODY("Health & Body", "gym"),
     FOCUS_WORK("Focus & Work", "target"),
@@ -24,7 +25,10 @@ data class HabitTemplate(
     val reminderTimeMinutes: Int? = null,
     val simpleBenefit: String,
     val stackedCueText: String? = null,
-    val subtasks: List<Subtask> = emptyList()
+    val isNegative: Boolean = false,
+    val triggerContext: String? = null,
+    val subtasks: List<Subtask> = emptyList(),
+    val isPro: Boolean = true
 ) {
     fun toHabit(): Habit = Habit(
         id = UUID.randomUUID().toString(),
@@ -40,13 +44,131 @@ data class HabitTemplate(
             TimeOfDay.EVENING -> 21 * 60 // 9:00 PM
             TimeOfDay.ANYTIME -> null
         },
-        stackedCueText = stackedCueText,
+        stackedCueText = triggerContext ?: stackedCueText,
+        isNegative = isNegative,
+        quitTimestamp = if (isNegative) System.currentTimeMillis() else null,
         isIndefinite = true,
         subtasks = subtasks
     )
 
     companion object {
         val CURATED_TEMPLATES: List<HabitTemplate> = listOf(
+            // ── 0. Break Habits (Cessation & Freedom) ──────────────────────
+            HabitTemplate(
+                id = "break_smoke_vape",
+                title = "Smoke & Vape Free",
+                description = "Complete cessation of cigarettes and electronic vaping. Breathe clean air.",
+                category = HabitTemplateCategory.BREAK_HABITS,
+                icon = "smoke_free",
+                colorTag = "#C06C52",
+                timeOfDay = TimeOfDay.ANYTIME,
+                energyLevel = EnergyLevel.HIGH,
+                durationMinutes = 0,
+                reminderTimeMinutes = 20 * 60,
+                simpleBenefit = "Restores lung oxygen capacity and dopamine baseline within 72 hours.",
+                isNegative = true,
+                triggerContext = "After meals, driving, or feeling work stress",
+                subtasks = listOf(
+                    Subtask(title = "Box breathing (4-4-4-4)", completed = false),
+                    Subtask(title = "Drink tall ice water", completed = false),
+                    Subtask(title = "10-minute urge surfing", completed = false)
+                )
+            ),
+            HabitTemplate(
+                id = "break_doomscrolling",
+                title = "Digital Detox (No Bedtime Scrolling)",
+                description = "Zero algorithmic phone scrolling in bed after 9:30 PM. Protect mental peace.",
+                category = HabitTemplateCategory.BREAK_HABITS,
+                icon = "no_phone",
+                colorTag = "#3B5270",
+                timeOfDay = TimeOfDay.EVENING,
+                energyLevel = EnergyLevel.MEDIUM,
+                durationMinutes = 0,
+                reminderTimeMinutes = 21 * 60 + 30,
+                simpleBenefit = "Eliminates sleep-disrupting blue light and cognitive arousal before bed.",
+                isNegative = true,
+                triggerContext = "Lying in bed tired but seeking passive stimulation",
+                subtasks = listOf(
+                    Subtask(title = "Charge phone across the bedroom", completed = false),
+                    Subtask(title = "Read 5 pages of physical book", completed = false)
+                )
+            ),
+            HabitTemplate(
+                id = "break_alcohol",
+                title = "Zero Alcohol",
+                description = "100% alcohol-free days. Wake up with profound energy and emotional stability.",
+                category = HabitTemplateCategory.BREAK_HABITS,
+                icon = "liquor",
+                colorTag = "#C06C52",
+                timeOfDay = TimeOfDay.EVENING,
+                energyLevel = EnergyLevel.HIGH,
+                durationMinutes = 0,
+                reminderTimeMinutes = 18 * 60,
+                simpleBenefit = "Deepens restorative REM sleep and relieves cardiovascular strain.",
+                isNegative = true,
+                triggerContext = "Social dinners, Friday evenings, or post-work unwinding",
+                subtasks = listOf(
+                    Subtask(title = "Order sparkling water with lime", completed = false),
+                    Subtask(title = "Notice craving wave without judgment", completed = false)
+                )
+            ),
+            HabitTemplate(
+                id = "break_sugar",
+                title = "Sugar & Junk Food Fast",
+                description = "Cut out sodas, pastries, candy, and processed snacks. Stable metabolic energy.",
+                category = HabitTemplateCategory.BREAK_HABITS,
+                icon = "cake",
+                colorTag = "#D4A373",
+                timeOfDay = TimeOfDay.AFTERNOON,
+                energyLevel = EnergyLevel.MEDIUM,
+                durationMinutes = 0,
+                reminderTimeMinutes = 15 * 60,
+                simpleBenefit = "Prevents 3:00 PM insulin crashes and reduces brain fog.",
+                isNegative = true,
+                triggerContext = "Mid-afternoon fatigue slump or late night TV watching",
+                subtasks = listOf(
+                    Subtask(title = "Eat a crisp apple or raw almonds", completed = false),
+                    Subtask(title = "Drink warm herbal chamomile tea", completed = false)
+                )
+            ),
+            HabitTemplate(
+                id = "break_snooze",
+                title = "No Snoozing (First Alarm)",
+                description = "Feet on the floor as soon as the chime rings. Stop fragmented sleep inertia.",
+                category = HabitTemplateCategory.BREAK_HABITS,
+                icon = "alarm_off",
+                colorTag = "#4A6B82",
+                timeOfDay = TimeOfDay.MORNING,
+                energyLevel = EnergyLevel.HIGH,
+                durationMinutes = 0,
+                reminderTimeMinutes = 7 * 60,
+                simpleBenefit = "Preserves circadian alertness and starts the morning with self-respect.",
+                isNegative = true,
+                triggerContext = "Warm bed inertia during cold mornings",
+                subtasks = listOf(
+                    Subtask(title = "5-4-3-2-1 countdown then stand up immediately", completed = false),
+                    Subtask(title = "Splash face with cool water", completed = false)
+                )
+            ),
+            HabitTemplate(
+                id = "break_impulse_spending",
+                title = "No Impulse Shopping (48h Rule)",
+                description = "Wait 48 hours before purchasing any non-essential item online.",
+                category = HabitTemplateCategory.BREAK_HABITS,
+                icon = "shopping_bag",
+                colorTag = "#556B2F",
+                timeOfDay = TimeOfDay.ANYTIME,
+                energyLevel = EnergyLevel.LOW,
+                durationMinutes = 0,
+                reminderTimeMinutes = 19 * 60,
+                simpleBenefit = "Breaks compulsive shopping dopamine loops and protects financial sovereignty.",
+                isNegative = true,
+                triggerContext = "Boredom browsing retail apps during work breaks",
+                subtasks = listOf(
+                    Subtask(title = "Close shopping app immediately", completed = false),
+                    Subtask(title = "Write item on 48-hour cooling list", completed = false)
+                )
+            ),
             // ── 1. Daily Essentials ──────────────────────────────────────
             HabitTemplate(
                 id = "essentials_morning_water",

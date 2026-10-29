@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
@@ -194,7 +195,9 @@ fun TaskFields(
                         targetValue = if (isSelected) accentColor else colors.surfaceVariant,
                         label = "dur_bg"
                     )
-                    val durText = if (isSelected) Color.White else colors.textSecondary
+                    val durText = if (isSelected) {
+                        if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                    } else colors.textSecondary
 
                     Box(
                         modifier = Modifier

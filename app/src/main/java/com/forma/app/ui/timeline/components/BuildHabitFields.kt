@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
@@ -306,7 +307,9 @@ fun BuildHabitFields(
                         targetValue = if (isSelected) accentColor else colors.surfaceVariant,
                         label = "day_bg"
                     )
-                    val dayTextColor = if (isSelected) Color.White else colors.textTertiary
+                    val dayTextColor = if (isSelected) {
+                        if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                    } else colors.textPrimary
 
                     Box(
                         modifier = Modifier
@@ -314,6 +317,11 @@ fun BuildHabitFields(
                             .height(40.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(dayBg)
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) Color.Transparent else colors.border,
+                                shape = RoundedCornerShape(12.dp)
+                            )
                             .formaPressEffect(targetScale = 0.90f) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onToggleRepeatDay(dayNum)
@@ -433,102 +441,7 @@ fun BuildHabitFields(
 
     Spacer(modifier = Modifier.height(14.dp))
 
-    // 4. Habit Stacking Card (Cue & Anchor)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.border.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
-            .padding(16.dp)
-    ) {
-        Column {
-            Text(
-                text = "HABIT STACKING CUE",
-                style = FormaTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = accentColor,
-                letterSpacing = 1.2.sp,
-                fontSize = 10.5.sp
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Tie this ritual to an existing physical anchor (e.g. 'After I pour morning tea').",
-                style = FormaTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                fontSize = 12.sp
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surfaceVariant.copy(alpha = 0.55f))
-                    .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Link,
-                        contentDescription = "Anchor",
-                        tint = accentColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (stackedCueText.isEmpty()) {
-                            Text(
-                                text = "e.g. After I brew morning coffee...",
-                                style = FormaTheme.typography.bodyMedium,
-                                color = colors.textTertiary,
-                                fontSize = 13.sp
-                            )
-                        }
-                        BasicTextField(
-                            value = stackedCueText,
-                            onValueChange = onStackedCueTextChange,
-                            singleLine = true,
-                            cursorBrush = SolidColor(accentColor),
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Sentences,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                            textStyle = FormaTheme.typography.bodyMedium.copy(
-                                color = colors.textPrimary,
-                                fontSize = 13.sp,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    if (stackedCueText.isNotEmpty()) {
-                        IconButton(
-                            onClick = { onStackedCueTextChange("") },
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear",
-                                tint = colors.textTertiary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Spacer(modifier = Modifier.height(14.dp))
-
-    // 5. Micro-Steps Checklist Card
+    // 4. Micro-Steps Checklist Card
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -590,7 +503,7 @@ fun BuildHabitFields(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = "Completed",
-                                    tint = Color.White,
+                                    tint = if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }

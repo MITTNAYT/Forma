@@ -1,4 +1,4 @@
-﻿package com.forma.app.core.notification
+package com.forma.app.core.notification
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -96,7 +96,7 @@ class FocusNotificationManager @Inject constructor(
         } else 0
 
         val builder = NotificationCompat.Builder(context, FOCUS_NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_leaf)
+            .setSmallIcon(R.drawable.ic_stat_forma)
             .setContentTitle(if (taskTitle.isBlank()) "Mindful Focus • $timeFormatted" else "$taskTitle • $timeFormatted")
             .setContentText(if (isRunning) "Flow in progress. Breathe gently." else "Session paused.")
             .setContentIntent(mainPendingIntent)

@@ -22,7 +22,11 @@ class HabitTemplateTest {
             assertTrue("Template ${template.id} description should not be blank", template.description.isNotBlank())
             assertTrue("Template ${template.id} simpleBenefit should not be blank", template.simpleBenefit.isNotBlank())
             assertTrue("Template ${template.id} icon should not be blank", template.icon.isNotBlank())
-            assertTrue("Template ${template.id} duration should be positive", template.durationMinutes > 0)
+            if (!template.isNegative) {
+                assertTrue("Template " + template.id + " duration should be positive", template.durationMinutes > 0)
+            } else {
+                assertTrue("Template " + template.id + " duration should be non-negative", template.durationMinutes >= 0)
+            }
         }
     }
 

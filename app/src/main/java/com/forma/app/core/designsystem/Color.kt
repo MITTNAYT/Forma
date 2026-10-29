@@ -48,15 +48,15 @@ val MonoLightTextTertiary = Color(0xFF9CA3AF)
 val MonoLightOnAccent = Color(0xFFFFFFFF)
 
 val MonoDarkBg = Color(0xFF000000) // Pure OLED pitch black
-val MonoDarkSurface = Color(0xFF121212) // Deep charcoal card
-val MonoDarkSurfaceVariant = Color(0xFF1E1E1E)
-val MonoDarkBorder = Color(0xFF2E2E2E)
+val MonoDarkSurface = Color(0xFF141414) // Deep charcoal card
+val MonoDarkSurfaceVariant = Color(0xFF222222) // Distinct elevated surface
+val MonoDarkBorder = Color(0xFF383838) // Crisp visible border
 val MonoDarkAccent = Color(0xFFFFFFFF) // Pure white accent
-val MonoDarkAccentMuted = Color(0xFF555555)
-val MonoDarkAccentSoft = Color(0xFF262626)
+val MonoDarkAccentMuted = Color(0xFF707070)
+val MonoDarkAccentSoft = Color(0xFF2A2A2A)
 val MonoDarkTextPrimary = Color(0xFFFFFFFF)
-val MonoDarkTextSecondary = Color(0xFFA3A3A3)
-val MonoDarkTextTertiary = Color(0xFF666666)
+val MonoDarkTextSecondary = Color(0xFFD4D4D4) // High contrast secondary
+val MonoDarkTextTertiary = Color(0xFF9E9E9E) // High contrast tertiary
 val MonoDarkOnAccent = Color(0xFF000000) // Black text on white accent in dark mode!
 
 // ========================================================

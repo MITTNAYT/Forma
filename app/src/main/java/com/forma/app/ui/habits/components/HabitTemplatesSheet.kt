@@ -106,19 +106,36 @@ fun HabitTemplatesSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
-                        text = "READY-TO-USE ROUTINES",
-                        style = FormaTheme.typography.labelSmall.copy(
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            letterSpacing = 1.4.sp
-                        ),
-                        fontWeight = FontWeight.Bold,
-                        color = colors.accent,
-                        fontSize = 10.sp
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "PRO SANCTUARY LIBRARY",
+                            style = FormaTheme.typography.labelSmall.copy(
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                letterSpacing = 1.4.sp
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            color = colors.accent,
+                            fontSize = 10.sp
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(colors.accent.copy(alpha = 0.15f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "PRO",
+                                style = FormaTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Black,
+                                color = colors.accent,
+                                fontSize = 9.sp
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Curated Habit Templates",
+                        text = "Curated Rituals & Cessation",
                         style = FormaTheme.typography.titleMedium.copy(
                             platformStyle = PlatformTextStyle(includeFontPadding = false)
                         ),
@@ -311,31 +328,59 @@ fun HabitTemplatesSheet(
                                         )
                                         Spacer(modifier = Modifier.height(3.dp))
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(4.dp))
-                                                    .background(parsedAccent.copy(alpha = 0.14f))
-                                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                                            ) {
+                                            if (template.isNegative) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(4.dp))
+                                                        .background(parsedAccent.copy(alpha = 0.18f))
+                                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "BREAK HABIT",
+                                                        style = FormaTheme.typography.labelSmall.copy(
+                                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                        ),
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = parsedAccent,
+                                                        fontSize = 9.sp
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(6.dp))
                                                 Text(
-                                                    text = template.timeOfDay.displayName.uppercase(),
+                                                    text = "Clean Streak",
                                                     style = FormaTheme.typography.labelSmall.copy(
                                                         platformStyle = PlatformTextStyle(includeFontPadding = false)
                                                     ),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = parsedAccent,
-                                                    fontSize = 9.sp
+                                                    color = colors.textTertiary,
+                                                    fontSize = 10.5.sp
+                                                )
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(4.dp))
+                                                        .background(parsedAccent.copy(alpha = 0.14f))
+                                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text(
+                                                        text = template.timeOfDay.displayName.uppercase(),
+                                                        style = FormaTheme.typography.labelSmall.copy(
+                                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                        ),
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = parsedAccent,
+                                                        fontSize = 9.sp
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = "${template.durationMinutes} min",
+                                                    style = FormaTheme.typography.labelSmall.copy(
+                                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                    ),
+                                                    color = colors.textTertiary,
+                                                    fontSize = 10.5.sp
                                                 )
                                             }
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = "${template.durationMinutes} min",
-                                                style = FormaTheme.typography.labelSmall.copy(
-                                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                                ),
-                                                color = colors.textTertiary,
-                                                fontSize = 10.5.sp
-                                            )
                                         }
                                     }
                                 }

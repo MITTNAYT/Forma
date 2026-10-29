@@ -41,7 +41,7 @@ enum class SoundscapeTrack(
     DEEP_ROOM("deep_room", "Quiet Room Tone", "Low, spacious, tranquil hum", "air", "bed_deep_room", null),
     STREAM("stream", "Gentle Stream", "Water flowing peacefully over stones", "water", "bed_stream", null),
     SINGING_BOWL("singing_bowl", "Tibetan Singing Bowl", "Resonant singing bowl strikes", "notifications_active", "bed_deep_room", "accent_bowl_strikes"),
-    ZEN_CAMPFIRE("zen_campfire", "Fireplace Glow", "Warm embers & gentle hearth crackle", "local_fire_department", "bed_deep_room", "accent_fire"),
+    ZEN_CAMPFIRE("zen_campfire", "Fireplace Glow", "Warm embers & gentle hearth crackle", "local_fire_department", "accent_fire", null),
     BINAURAL_ALPHA("binaural_alpha", "Alpha Flow Waves", "10 Hz binaural flow state", "graphic_eq", "bed_deep_room", null, true, BinauralMode.ALPHA),
     BINAURAL_THETA("binaural_theta", "Theta Meditation", "6 Hz restorative inner peace", "spa", "bed_deep_room", null, true, BinauralMode.THETA)
 }

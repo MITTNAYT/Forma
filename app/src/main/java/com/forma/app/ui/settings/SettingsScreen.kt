@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Check
@@ -131,6 +132,7 @@ fun SettingsScreen(
     var selectedPolicyType by remember { mutableStateOf<LegalPolicyType?>(null) }
     var showHelpSupportSheet by remember { mutableStateOf(false) }
     var showSanctuaryTour by remember { mutableStateOf(false) }
+    var showTemplatesSheet by remember { mutableStateOf(false) }
 
     var hapticsEnabled by remember { mutableStateOf(true) }
     var morningReminderEnabled by remember { mutableStateOf(true) }
@@ -390,6 +392,19 @@ fun SettingsScreen(
                             )
                         }
                     }
+
+                    SettingsDivider()
+
+                    // Curated Ritual Templates (PRO)
+                    SettingsTapRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Curated Ritual Templates",
+                        subtitle = "Pre-built build & break habit routines · PRO",
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showTemplatesSheet = true
+                        }
+                    )
                 }
                 Spacer(modifier = Modifier.height(20.dp))
             }
@@ -1173,6 +1188,17 @@ fun SettingsScreen(
     if (showSanctuaryTour) {
         SanctuaryWalkthroughSheet(
             onDismiss = { showSanctuaryTour = false }
+        )
+    }
+
+    if (showTemplatesSheet) {
+        com.forma.app.ui.habits.components.HabitTemplatesSheet(
+            onAddHabit = { habit ->
+                viewModel.createHabit(habit)
+                showTemplatesSheet = false
+                Toast.makeText(context, "Added '${habit.name}' to your rituals", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { showTemplatesSheet = false }
         )
     }
 }

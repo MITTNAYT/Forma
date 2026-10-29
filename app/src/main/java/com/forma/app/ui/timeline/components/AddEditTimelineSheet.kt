@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -249,7 +250,9 @@ fun AddEditTimelineSheet(
                         Icon(
                             imageVector = Icons.Rounded.Shield,
                             contentDescription = null,
-                            tint = if (uiState.isNegative) Color.White else colors.textSecondary,
+                            tint = if (uiState.isNegative) {
+                                if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                            } else colors.textSecondary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -257,7 +260,9 @@ fun AddEditTimelineSheet(
                             text = "Break Habit",
                             style = FormaTheme.typography.labelSmall,
                             fontWeight = if (uiState.isNegative) FontWeight.Bold else FontWeight.Medium,
-                            color = if (uiState.isNegative) Color.White else colors.textSecondary,
+                            color = if (uiState.isNegative) {
+                                if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                            } else colors.textSecondary,
                             fontSize = 12.5.sp
                         )
                     }
@@ -705,7 +710,7 @@ private fun ColorSwatchBubble(
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = name,
-                tint = Color.White,
+                tint = if (c.luminance() > 0.55f) Color(0xFF111111) else Color.White,
                 modifier = Modifier.size(14.dp)
             )
         }

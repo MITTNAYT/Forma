@@ -152,6 +152,23 @@ class NotificationHelper @Inject constructor(
         }
     }
 
+    private fun getAppLogoBitmap(): android.graphics.Bitmap? {
+        return try {
+            val drawable = androidx.core.content.ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+                ?: androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground)
+                ?: return null
+
+            val sizePx = (64 * context.resources.displayMetrics.density).toInt().coerceAtLeast(96)
+            val bitmap = android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            drawable.setBounds(0, 0, canvas.width, canvas.height)
+            drawable.draw(canvas)
+            bitmap
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     // ── Habit & Task Notifications ──────────────────────────────────
 
     fun showHabitNotification(
@@ -170,14 +187,10 @@ class NotificationHelper @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val largeIcon = try {
-            BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
-        } catch (_: Exception) {
-            null
-        }
+        val largeIcon = getAppLogoBitmap()
 
         val builder = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_HABITS_ID)
-            .setSmallIcon(R.drawable.ic_stat_leaf)
+            .setSmallIcon(R.drawable.ic_stat_forma)
             .setColor(0xFF4D6A42.toInt())
             .setSubText("Forma")
             .setContentTitle(habitName)
@@ -228,8 +241,8 @@ class NotificationHelper @Inject constructor(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            builder.addAction(R.drawable.ic_stat_leaf, "Done", completePendingIntent)
-            builder.addAction(R.drawable.ic_stat_leaf, "Snooze 10m", snoozePendingIntent)
+            builder.addAction(R.drawable.ic_stat_forma, "Done", completePendingIntent)
+            builder.addAction(R.drawable.ic_stat_forma, "Snooze 10m", snoozePendingIntent)
         } else {
             // Break Habit
             val body = "Daily check-in: staying clean and present. Each clean day is a milestone."
@@ -268,9 +281,9 @@ class NotificationHelper @Inject constructor(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            builder.addAction(R.drawable.ic_stat_leaf, "Stayed clean", cleanPendingIntent)
-            builder.addAction(R.drawable.ic_stat_leaf, "I slipped", slippedPendingIntent)
-            builder.addAction(R.drawable.ic_stat_leaf, "Snooze 10m", snoozePendingIntent)
+            builder.addAction(R.drawable.ic_stat_forma, "Stayed clean", cleanPendingIntent)
+            builder.addAction(R.drawable.ic_stat_forma, "I slipped", slippedPendingIntent)
+            builder.addAction(R.drawable.ic_stat_forma, "Snooze 10m", snoozePendingIntent)
         }
 
         try {
@@ -291,14 +304,10 @@ class NotificationHelper @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val largeIcon = try {
-            BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
-        } catch (_: Exception) {
-            null
-        }
+        val largeIcon = getAppLogoBitmap()
 
         val notification = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_HABITS_ID)
-            .setSmallIcon(R.drawable.ic_stat_leaf)
+            .setSmallIcon(R.drawable.ic_stat_forma)
             .setColor(0xFF4D6A42.toInt())
             .setSubText("Forma")
             .setContentTitle("Forma • Sanctuary Reminder")
@@ -333,14 +342,10 @@ class NotificationHelper @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val largeIcon = try {
-            BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
-        } catch (_: Exception) {
-            null
-        }
+        val largeIcon = getAppLogoBitmap()
 
         val notification = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_TASKS_ID)
-            .setSmallIcon(R.drawable.ic_stat_leaf)
+            .setSmallIcon(R.drawable.ic_stat_forma)
             .setColor(0xFF4D6A42.toInt())
             .setSubText("Forma")
             .setContentTitle("Upcoming: $taskTitle")

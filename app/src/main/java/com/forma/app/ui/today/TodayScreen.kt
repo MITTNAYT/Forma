@@ -150,9 +150,9 @@ fun TodayScreen(
     val haptic = LocalHapticFeedback.current
     val today = remember { LocalDate.now() }
     val isFuture = remember(selectedDate, today) { selectedDate.isAfter(today) }
-    val isLockedPast = remember(selectedDate, today) { selectedDate.isBefore(today.minusDays(1)) }
+    val isLockedPast = remember(selectedDate, today) { selectedDate.isBefore(today) }
     val isDateLocked = isFuture || isLockedPast
-    val isPast = isDateLocked
+    val isPast = isLockedPast
 
     val notifyDateLocked = {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -203,33 +203,31 @@ fun TodayScreen(
                 },
             containerColor = colors.background,
             floatingActionButton = {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .shadow(
-                            elevation = 8.dp,
-                            shape = CircleShape,
-                            ambientColor = colors.accent.copy(alpha = 0.25f),
-                            spotColor = colors.accent.copy(alpha = 0.40f)
-                        )
-                        .clip(CircleShape)
-                        .background(colors.accent)
-                        .formaPressEffect(targetScale = 0.92f) {
-                            if (isLockedPast) {
-                                notifyDateLocked()
-                            } else {
+                if (!isDateLocked) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .shadow(
+                                elevation = 8.dp,
+                                shape = CircleShape,
+                                ambientColor = colors.accent.copy(alpha = 0.25f),
+                                spotColor = colors.accent.copy(alpha = 0.40f)
+                            )
+                            .clip(CircleShape)
+                            .background(colors.accent)
+                            .formaPressEffect(targetScale = 0.92f) {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onNavigateToAddTask(selectedDate.toString())
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Add Habit",
-                        tint = colors.onAccent,
-                        modifier = Modifier.size(26.dp)
-                    )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Add Habit",
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
                 }
             }
         ) { paddingValues ->
@@ -702,35 +700,7 @@ fun TodayScreen(
                                 }
                             }
 
-                            // Templates shortcut
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.surfaceVariant)
-                                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                                    .formaPressEffect(targetScale = 0.92f) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        showTemplatesSheet = true
-                                    }
-                                    .padding(horizontal = 11.dp, vertical = 5.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    FormaIcon(
-                                        iconKey = "sparkles",
-                                        contentDescription = null,
-                                        tint = colors.accent,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        text = "Templates",
-                                        style = FormaTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textPrimary,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
+
                         }
                     }
                 }
@@ -977,6 +947,10 @@ fun TodayScreen(
                                     }
                                 },
                                 onSlip = {
+                                    if (isDateLocked) {
+                                        notifyDateLocked()
+                                        return@BehanceHabitCard
+                                    }
                                     if (scheduleItem is TodayScheduleItem.HabitItem) {
                                         viewModel.resetCleanStreak(scheduleItem.habit.id)
                                     }

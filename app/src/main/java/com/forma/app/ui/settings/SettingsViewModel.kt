@@ -3,6 +3,7 @@ package com.forma.app.ui.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.forma.app.domain.model.Habit
 import com.forma.app.core.backup.DataExportManager
 import com.forma.app.core.notification.NotificationHelper
 import com.forma.app.core.util.BackupManager
@@ -238,6 +239,12 @@ class SettingsViewModel @Inject constructor(
             }.onFailure {
                 onDone(false, "Decryption failed. Incorrect passphrase or corrupt vault envelope.")
             }
+        }
+    }
+
+    fun createHabit(habit: Habit) {
+        viewModelScope.launch {
+            habitRepository.insertHabit(habit)
         }
     }
 

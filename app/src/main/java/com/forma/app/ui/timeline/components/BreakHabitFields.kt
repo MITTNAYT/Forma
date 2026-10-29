@@ -25,6 +25,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
@@ -55,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
@@ -486,7 +494,7 @@ fun BreakHabitFields(
 
     Spacer(modifier = Modifier.height(14.dp))
 
-    // 5. Coping Strategies Checklist Card
+    // 4. Craving Shields & Coping Strategies Card
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -497,7 +505,7 @@ fun BreakHabitFields(
     ) {
         Column {
             Text(
-                text = "COPING STRATEGIES",
+                text = "CRAVING SHIELDS & COPING",
                 style = FormaTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = accentColor,
@@ -506,62 +514,126 @@ fun BreakHabitFields(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Quick steps to distract your mind for the first 5 minutes of a craving.",
+                text = "Emergency anchors to ground your mind during the first 10 minutes of an urge.",
                 style = FormaTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 fontSize = 12.sp
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Preset strategy suggestions
-            val presets = listOf("Drink tall ice water", "5 deep belly breaths", "Leave room for 5 min", "Call/message a friend")
+            // Preset strategy cards in a clean horizontal scroller
+            val presets = listOf(
+                Triple("Box Breathing (4-4-4-4)", "4s Inhale · 4s Hold · 4s Exhale", Icons.Rounded.Air),
+                Triple("10-Min Urge Surfing", "Ride the craving wave until it subsides", Icons.Rounded.Timer),
+                Triple("Cold Water Shock", "Drink tall ice water to reset vagus nerve", Icons.Rounded.WaterDrop),
+                Triple("Change Physical Space", "Leave the trigger room immediately", Icons.Rounded.DirectionsWalk),
+                Triple("5-4-3-2-1 Grounding", "5 see, 4 feel, 3 hear, 2 smell, 1 taste", Icons.Rounded.SelfImprovement),
+                Triple("Call Accountability Anchor", "Text or call an ally before acting", Icons.Rounded.Phone)
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                presets.forEach { preset ->
+                presets.forEach { (title, subtitle, icon) ->
+                    val isAlreadyAdded = copingStrategies.any { it.title.equals(title, ignoreCase = true) }
                     Box(
                         modifier = Modifier
-                            .height(30.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                            .border(1.dp, colors.border.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                            .formaPressEffect(targetScale = 0.94f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onAddCopingStrategy(preset)
-                            }
-                            .padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = "Add",
-                                tint = accentColor,
-                                modifier = Modifier.size(12.dp)
+                            .width(180.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (isAlreadyAdded) accentColor.copy(alpha = 0.12f) else colors.surfaceVariant.copy(alpha = 0.55f))
+                            .border(
+                                1.dp,
+                                if (isAlreadyAdded) accentColor else colors.border.copy(alpha = 0.45f),
+                                RoundedCornerShape(14.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            .formaPressEffect(targetScale = 0.96f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (!isAlreadyAdded) {
+                                    onAddCopingStrategy(title)
+                                }
+                            }
+                            .padding(12.dp)
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = title,
+                                    tint = if (isAlreadyAdded) accentColor else colors.textSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                if (isAlreadyAdded) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Added",
+                                        tint = accentColor,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = "Add",
+                                        tint = accentColor,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = preset,
+                                text = title,
                                 style = FormaTheme.typography.labelSmall,
-                                color = colors.textSecondary,
-                                fontSize = 11.sp
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = subtitle,
+                                style = FormaTheme.typography.bodySmall,
+                                color = colors.textTertiary,
+                                fontSize = 10.5.sp,
+                                lineHeight = 14.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Existing strategies
+            // Active strategies list
+            if (copingStrategies.isNotEmpty()) {
+                Text(
+                    text = "ACTIVE CRAVING SHIELDS (${copingStrategies.size})",
+                    style = FormaTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textSecondary,
+                    letterSpacing = 1.sp,
+                    fontSize = 10.sp
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             copingStrategies.forEach { strategy ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 4.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surfaceVariant.copy(alpha = 0.35f))
+                        .border(1.dp, colors.border.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -592,7 +664,7 @@ fun BreakHabitFields(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = "Completed",
-                                    tint = Color.White,
+                                    tint = if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -626,11 +698,11 @@ fun BreakHabitFields(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(colors.surfaceVariant.copy(alpha = 0.5f))
-                    .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp),
+                    .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Row(
@@ -640,7 +712,7 @@ fun BreakHabitFields(
                     Box(modifier = Modifier.weight(1f)) {
                         if (newStrategyText.isEmpty()) {
                             Text(
-                                text = "Add custom strategy...",
+                                text = "Add custom craving anchor...",
                                 style = FormaTheme.typography.bodySmall,
                                 color = colors.textTertiary,
                                 fontSize = 13.sp
@@ -672,19 +744,20 @@ fun BreakHabitFields(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-
-                    if (newStrategyText.isNotBlank()) {
+                    if (newStrategyText.isNotEmpty()) {
                         IconButton(
                             onClick = {
-                                onAddCopingStrategy(newStrategyText)
-                                newStrategyText = ""
-                                focusManager.clearFocus()
+                                if (newStrategyText.isNotBlank()) {
+                                    onAddCopingStrategy(newStrategyText)
+                                    newStrategyText = ""
+                                    focusManager.clearFocus()
+                                }
                             },
                             modifier = Modifier.size(28.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
-                                contentDescription = "Add Strategy",
+                                contentDescription = "Add",
                                 tint = accentColor,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -695,7 +768,6 @@ fun BreakHabitFields(
         }
     }
 
-    // Date Picker Dialog for "Clean Since"
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = resolvedQuitTime
