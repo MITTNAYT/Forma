@@ -39,3 +39,4 @@ secrets.properties
 builds/
 iosApp/build/
 *.ipa
+.antigravity/

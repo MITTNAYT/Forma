@@ -399,7 +399,7 @@ fun SettingsScreen(
                     SettingsTapRow(
                         icon = Icons.Rounded.AutoAwesome,
                         title = "Curated Ritual Templates",
-                        subtitle = "Pre-built build & break habit routines · PRO",
+                        subtitle = "19 pre-built build & break routines · PRO",
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             showTemplatesSheet = true
@@ -927,13 +927,6 @@ fun SettingsScreen(
             item {
                 SettingsCard {
                     SettingsTapRow(
-                        icon = Icons.Rounded.PlayArrow,
-                        title = "App Tour",
-                        subtitle = "Replay brief 4-step walkthrough",
-                        onClick = { showSanctuaryTour = true }
-                    )
-                    SettingsDivider()
-                    SettingsTapRow(
                         icon = Icons.AutoMirrored.Rounded.HelpOutline,
                         title = "Help & Support",
                         subtitle = "FAQ, app tour & contact",
@@ -1194,11 +1187,16 @@ fun SettingsScreen(
     if (showTemplatesSheet) {
         com.forma.app.ui.habits.components.HabitTemplatesSheet(
             onAddHabit = { habit ->
-                viewModel.createHabit(habit)
-                showTemplatesSheet = false
-                Toast.makeText(context, "Added '${habit.name}' to your rituals", Toast.LENGTH_SHORT).show()
+                viewModel.createHabit(habit) { success, msg ->
+                    if (success) {
+                        showTemplatesSheet = false
+                    }
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
             },
-            onDismiss = { showTemplatesSheet = false }
+            onDismiss = { showTemplatesSheet = false },
+            isPro = isPro,
+            onOpenPaywall = { showPaywall = true }
         )
     }
 }

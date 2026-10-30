@@ -242,9 +242,16 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun createHabit(habit: Habit) {
+    fun createHabit(habit: Habit, onResult: ((Boolean, String) -> Unit)? = null) {
         viewModelScope.launch {
+            val isPro = billingRepository.isPro.first()
+            val activeHabitsCount = habitRepository.getAllHabits().first().count { !it.archived }
+            if (!isPro && activeHabitsCount >= 3) {
+                onResult?.invoke(false, "Free Sanctuary limit: up to 3 keystone habits. Upgrade to Pro for unlimited rituals.")
+                return@launch
+            }
             habitRepository.insertHabit(habit)
+            onResult?.invoke(true, "Added '${habit.name}' to your rituals")
         }
     }
 

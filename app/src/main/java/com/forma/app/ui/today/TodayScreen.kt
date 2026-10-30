@@ -129,6 +129,7 @@ fun TodayScreen(
     val daySchedule by viewModel.daySchedule.collectAsState()
     val userName by viewModel.userName.collectAsState()
     val isWinteringActive by viewModel.isWinteringActive.collectAsState()
+    val isPro by viewModel.isPro.collectAsState()
 
     var showPaywall by remember { mutableStateOf(false) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
@@ -1285,7 +1286,9 @@ fun TodayScreen(
                 viewModel.addHabit(habit)
                 showTemplatesSheet = false
             },
-            onDismiss = { showTemplatesSheet = false }
+            onDismiss = { showTemplatesSheet = false },
+            isPro = isPro,
+            onOpenPaywall = { showPaywall = true }
         )
     }
 
