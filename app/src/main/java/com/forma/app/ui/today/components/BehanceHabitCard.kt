@@ -350,167 +350,197 @@ fun BehanceHabitCard(
                 // Secondary actions row (Skip, Focus, Ride Urge, Undo)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (isReadOnly) {
                         Box(
                             modifier = Modifier
-                                .height(26.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surfaceVariant)
-                                .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                 .clickable {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onReadOnlyAttempt()
-                                }
-                                .padding(horizontal = 8.dp),
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Lock,
-                                    contentDescription = "Past record locked",
-                                    tint = colors.textTertiary,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "LOCKED",
-                                    style = FormaTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textTertiary,
-                                    fontSize = 9.5.sp
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surfaceVariant)
+                                    .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lock,
+                                        contentDescription = "Past record locked",
+                                        tint = colors.textTertiary,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "LOCKED",
+                                        style = FormaTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textTertiary,
+                                        fontSize = 9.5.sp
+                                    )
+                                }
                             }
                         }
                     } else if (isSkipped) {
                         Box(
                             modifier = Modifier
-                                .height(26.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surfaceVariant)
-                                .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                 .formaPressEffect(targetScale = 0.90f) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onUnskip()
-                                }
-                                .padding(horizontal = 8.dp),
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Undo,
-                                    contentDescription = "Undo Rest",
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Undo",
-                                    style = FormaTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.accent,
-                                    fontSize = 10.sp
-                                )
-                            }
-                        }
-                    } else if (!localIsDone && !isWintering) {
-                        if (isNegative) {
-                            // Ride Urge Button
                             Box(
                                 modifier = Modifier
                                     .height(26.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(cardAccent.copy(alpha = 0.12f))
-                                    .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                                    .formaPressEffect(targetScale = 0.90f) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onRideUrge()
-                                    }
+                                    .background(colors.surfaceVariant)
+                                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                                     .padding(horizontal = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Shield,
-                                        contentDescription = "Ride urge",
-                                        tint = cardAccent,
+                                        imageVector = Icons.AutoMirrored.Rounded.Undo,
+                                        contentDescription = "Undo Rest",
+                                        tint = colors.accent,
                                         modifier = Modifier.size(11.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Ride Urge",
+                                        text = "Undo",
                                         style = FormaTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = cardAccent,
+                                        color = colors.accent,
                                         fontSize = 10.sp
                                     )
                                 }
                             }
-                        } else {
-                            if (isHabit) {
-                                // Skip / Rest button
+                        }
+                    } else if (!localIsDone && !isWintering) {
+                        if (isNegative) {
+                            // Ride Urge Button (48dp touch target)
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .formaPressEffect(targetScale = 0.90f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onRideUrge()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .height(26.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                                        .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                        .formaPressEffect(targetScale = 0.90f) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onSkip()
-                                        }
+                                        .background(cardAccent.copy(alpha = 0.12f))
+                                        .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                                         .padding(horizontal = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
-                                            imageVector = Icons.Rounded.SkipNext,
-                                            contentDescription = "Skip today",
-                                            tint = colors.textSecondary,
+                                            imageVector = Icons.Rounded.Shield,
+                                            contentDescription = "Ride urge",
+                                            tint = cardAccent,
                                             modifier = Modifier.size(11.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = "Skip",
+                                            text = "Ride Urge",
                                             style = FormaTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = colors.textSecondary,
+                                            fontWeight = FontWeight.Bold,
+                                            color = cardAccent,
                                             fontSize = 10.sp
                                         )
                                     }
                                 }
                             }
+                        } else {
+                            if (isHabit) {
+                                // Skip / Rest button (48dp touch target)
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                        .formaPressEffect(targetScale = 0.90f) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSkip()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .height(26.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(colors.surfaceVariant.copy(alpha = 0.6f))
+                                            .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.SkipNext,
+                                                contentDescription = "Skip today",
+                                                tint = colors.textSecondary,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(3.dp))
+                                            Text(
+                                                text = "Skip",
+                                                style = FormaTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = colors.textSecondary,
+                                                fontSize = 10.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
 
-                            // Focus timer button
+                            // Focus timer button (48dp touch target)
                             Box(
                                 modifier = Modifier
-                                    .height(26.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(cardAccent.copy(alpha = 0.12f))
-                                    .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                     .formaPressEffect(targetScale = 0.90f) {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onStartFocus()
-                                    }
-                                    .padding(horizontal = 8.dp),
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Timer,
-                                        contentDescription = "Focus Timer",
-                                        tint = cardAccent,
-                                        modifier = Modifier.size(11.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text(
-                                        text = "Focus",
-                                        style = FormaTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = cardAccent,
-                                        fontSize = 10.sp
-                                    )
+                                Box(
+                                    modifier = Modifier
+                                        .height(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(cardAccent.copy(alpha = 0.12f))
+                                        .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Timer,
+                                            contentDescription = "Focus Timer",
+                                            tint = cardAccent,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text(
+                                            text = "Focus",
+                                            style = FormaTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = cardAccent,
+                                            fontSize = 10.sp
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -907,13 +937,16 @@ fun BehanceHabitCard(
     }
 }
 
+private val Timing12HourFormatter: DateTimeFormatter by lazy {
+    DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+}
+
 private fun formatBehanceTiming(startTimeStr: String?, endTimeStr: String?): String {
     if (startTimeStr == null) return "Anytime today"
-    val formatter12h = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
     val startParsed = try { LocalTime.parse(startTimeStr) } catch (_: Exception) { null }
     val endParsed = try { endTimeStr?.let { LocalTime.parse(it) } } catch (_: Exception) { null }
 
-    val formattedStart = startParsed?.format(formatter12h) ?: startTimeStr
+    val formattedStart = startParsed?.format(Timing12HourFormatter) ?: startTimeStr
 
     if (endParsed != null && startParsed != null) {
         val minutes = ChronoUnit.MINUTES.between(startParsed, endParsed)

@@ -158,9 +158,9 @@ fun TodayScreen(
     val notifyDateLocked = {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (isFuture) {
-            Toast.makeText(context, "Future rituals are view-only to prevent fake streaks.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Future rituals are view-only to maintain habit integrity.", Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(context, "Dates older than yesterday are archived to maintain honest momentum.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Past records are view-only to maintain honest momentum.", Toast.LENGTH_SHORT).show()
         }
     }
     val notifyPastLocked = notifyDateLocked

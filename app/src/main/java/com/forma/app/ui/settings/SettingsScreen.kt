@@ -152,7 +152,7 @@ fun SettingsScreen(
         ) {
 
             // ── Top Bar ─────────────────────────────────────────────────
-            item {
+            item(key = "top_bar") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -193,13 +193,13 @@ fun SettingsScreen(
                         // ═══════════════════════════════════════════════════════════
             // ── 1. PRO & ACCOUNT ───────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
-            item {
+            item(key = "header_pro") {
                 SettingsSectionHeader(
                     label = "PRO & ACCOUNT",
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
                 )
             }
-            item {
+            item(key = "card_pro") {
                 SettingsCard {
                     // Profile Row
                     Row(
@@ -409,16 +409,16 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
-// ═══════════════════════════════════════════════════════════
+            // ═══════════════════════════════════════════════════════════
             // ── 2. APPEARANCE ──────────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
-            item {
+            item(key = "header_appearance") {
                 SettingsSectionHeader(
                     label = "APPEARANCE",
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
                 )
             }
-            item {
+            item(key = "card_appearance") {
                 SettingsCard {
                     // Display Mode
                     Text(
@@ -608,13 +608,13 @@ fun SettingsScreen(
             // ═══════════════════════════════════════════════════════════
             // ── 3. NOTIFICATION BAR & REMINDERS ───────────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
-            item {
+            item(key = "header_notifications") {
                 SettingsSectionHeader(
                     label = "NOTIFICATION BAR & REMINDERS",
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
                 )
             }
-            item {
+            item(key = "card_notifications") {
                 val deliveryStatus = remember(context) { viewModel.getNotificationDeliveryStatus() }
                 SettingsCard {
                     // Forma Branded Aesthetic Notification Bar Banner
@@ -763,16 +763,6 @@ fun SettingsScreen(
                             viewModel.toggleEveningReminder(context, it)
                         }
                     )
-                    SettingsDivider()
-                    SettingsTapRow(
-                        icon = Icons.Rounded.NotificationsActive,
-                        title = "Send test notification",
-                        subtitle = "Verify sound, banner & action buttons",
-                        onClick = {
-                            viewModel.sendTestNotification()
-                            Toast.makeText(context, "Test notification dispatched", Toast.LENGTH_SHORT).show()
-                        }
-                    )
                 }
                 Spacer(modifier = Modifier.height(20.dp))
             }
@@ -780,13 +770,13 @@ fun SettingsScreen(
             // ═══════════════════════════════════════════════════════════
             // ── 4. PRIVACY & DATA ─────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
-            item {
+            item(key = "header_privacy") {
                 SettingsSectionHeader(
                     label = "PRIVACY & DATA",
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
                 )
             }
-            item {
+            item(key = "card_privacy") {
                 SettingsCard {
                     val activity = context as? androidx.fragment.app.FragmentActivity
                     SettingsToggleRow(
@@ -918,13 +908,13 @@ fun SettingsScreen(
             // ═══════════════════════════════════════════════════════════
             // ── 5. HELP & ABOUT ────────────────────────────────────────
             // ═══════════════════════════════════════════════════════════
-            item {
+            item(key = "header_help") {
                 SettingsSectionHeader(
                     label = "HELP & ABOUT",
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
                 )
             }
-            item {
+            item(key = "card_help") {
                 SettingsCard {
                     SettingsTapRow(
                         icon = Icons.AutoMirrored.Rounded.HelpOutline,
@@ -958,7 +948,7 @@ fun SettingsScreen(
             }
 
             // ── Version Footer ───────────────────────────────────────
-            item {
+            item(key = "footer_version") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -966,9 +956,9 @@ fun SettingsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Forma v1.0",
+                        text = "Forma Sanctuary · Version 2.0.0",
                         color = colors.textTertiary,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         letterSpacing = 0.5.sp
                     )

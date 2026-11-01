@@ -64,6 +64,7 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.forma.app.core.designsystem.FormaTheme
@@ -682,10 +683,12 @@ private fun TemplateCard(
                             ),
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,
-                            fontSize = 15.5.sp,
-                            maxLines = 1
+                            fontSize = 15.sp,
+                            lineHeight = 19.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (template.isNegative) {
                                 Box(
@@ -704,15 +707,6 @@ private fun TemplateCard(
                                         fontSize = 9.sp
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Clean Streak Target",
-                                    style = FormaTheme.typography.labelSmall.copy(
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                    ),
-                                    color = colors.textTertiary,
-                                    fontSize = 10.5.sp
-                                )
                             } else {
                                 Box(
                                     modifier = Modifier
@@ -744,7 +738,7 @@ private fun TemplateCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 // Tactile Action Button (touch target >= 48dp)
                 val buttonContentColor = if (isAdded) {
@@ -753,7 +747,7 @@ private fun TemplateCard(
 
                 Box(
                     modifier = Modifier
-                        .height(38.dp)
+                        .height(36.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (isAdded) accentColor else accentColor.copy(alpha = 0.14f))
                         .border(1.dp, accentColor, RoundedCornerShape(12.dp))
@@ -763,7 +757,10 @@ private fun TemplateCard(
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Icon(
                             imageVector = when {
                                 isAdded -> Icons.Rounded.Check
@@ -774,20 +771,19 @@ private fun TemplateCard(
                             tint = buttonContentColor,
                             modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = when {
                                 isAdded && template.isNegative -> "Protected"
                                 isAdded -> "Added"
-                                template.isNegative -> "Begin Streak"
-                                else -> "Add Habit"
+                                template.isNegative -> "Protect"
+                                else -> "Add"
                             },
-                            style = FormaTheme.typography.labelSmall.copy(
+                            style = FormaTheme.typography.labelMedium.copy(
                                 platformStyle = PlatformTextStyle(includeFontPadding = false)
                             ),
                             fontWeight = FontWeight.Bold,
                             color = buttonContentColor,
-                            fontSize = 11.5.sp
+                            fontSize = 12.sp
                         )
                     }
                 }
