@@ -1,23 +1,18 @@
 package com.forma.app.ui.today.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import com.forma.app.core.designsystem.motion.formaPressEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,29 +22,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.forma.app.core.designsystem.FormaTheme
+import com.forma.app.core.designsystem.motion.formaPressEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+/**
+ * Editorial inline Streak Celebration Ribbon placed directly under the Today header.
+ * Expands cleanly into layout flow without sitting at the bottom or overlapping the title.
+ */
 @Composable
 fun DynamicStreakIsland(
     visible: Boolean,
@@ -59,120 +60,189 @@ fun DynamicStreakIsland(
     modifier: Modifier = Modifier
 ) {
     val colors = FormaTheme.colors
+    val safeStreak = streakCount.coerceAtLeast(1)
+    val (nextMilestone, phaseName) = when {
+        safeStreak < 7 -> 7 to "Week"
+        safeStreak < 21 -> 21 to "Spark"
+        safeStreak < 44 -> 44 to "Groove"
+        else -> 66 to "Formed"
+    }
+    val ringTarget = (safeStreak.toFloat() / nextMilestone.toFloat()).coerceIn(0.14f, 1f)
+    val ringProgress = remember { Animatable(0f) }
+    val crestScale = remember { Animatable(0.84f) }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "flame_pulse")
-    val flameScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.18f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(450, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "flame_scale"
-    )
-
-    LaunchedEffect(visible, habitTitle) {
+    LaunchedEffect(visible, habitTitle, safeStreak) {
         if (visible) {
-            delay(2400)
+            ringProgress.snapTo(0f)
+            crestScale.snapTo(0.84f)
+            launch {
+                ringProgress.animateTo(
+                    targetValue = ringTarget,
+                    animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
+                )
+            }
+            launch {
+                crestScale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            }
+            delay(2600)
             onDismiss()
         }
     }
 
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(
-            initialOffsetY = { -it - 50 },
+        enter = expandVertically(
+            expandFrom = Alignment.Top,
             animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
+                dampingRatio = 0.82f,
                 stiffness = Spring.StiffnessMediumLow
             )
-        ) + fadeIn(animationSpec = tween(200)),
-        exit = slideOutVertically(
-            targetOffsetY = { -it - 50 },
-            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-        ) + fadeOut(animationSpec = tween(150)),
+        ) + fadeIn(animationSpec = tween(220)),
+        exit = shrinkVertically(
+            shrinkTowards = Alignment.Top,
+            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+        ) + fadeOut(animationSpec = tween(160)),
         modifier = modifier
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            contentAlignment = Alignment.TopCenter
+                .padding(horizontal = 20.dp, vertical = 6.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            colors.accentSoft,
+                            colors.surface
+                        )
+                    )
+                )
+                .border(1.dp, colors.accent.copy(alpha = 0.48f), RoundedCornerShape(20.dp))
+                .formaPressEffect(targetScale = 0.98f) { onDismiss() }
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Flame Crest Icon
             Box(
                 modifier = Modifier
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = RoundedCornerShape(26.dp),
-                        ambientColor = colors.accent.copy(alpha = 0.25f),
-                        spotColor = colors.accent.copy(alpha = 0.35f)
-                    )
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(colors.surface)
-                    .border(1.2.dp, colors.accent.copy(alpha = 0.5f), RoundedCornerShape(26.dp))
-                    .formaPressEffect(targetScale = 0.96f) { onDismiss() }
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .size(38.dp)
+                    .graphicsLayer {
+                        scaleX = crestScale.value
+                        scaleY = crestScale.value
+                    }
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.accent),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.LocalFireDepartment,
+                    contentDescription = null,
+                    tint = colors.onAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // Headline + Segmented Milestone Step Trail
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // Glowing Flame / Lotus Orb
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(colors.accentSoft)
-                            .border(1.dp, colors.accent.copy(alpha = 0.3f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocalFireDepartment,
-                            contentDescription = "Streak Flame",
-                            tint = colors.accent,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .scale(flameScale)
-                        )
-                    }
-
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "${streakCount.coerceAtLeast(1)}-Day Flow Streak",
-                                style = FormaTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                fontSize = 14.sp
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.accent)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "+1 Flow",
-                                    style = FormaTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onAccent,
-                                    fontSize = 9.sp
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        Text(
-                            text = "'$habitTitle' completed. Mindful progress logged.",
-                            style = FormaTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            fontSize = 11.sp,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = "$safeStreak-Day Flow",
+                        style = FormaTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
+                        fontSize = 14.5.sp
+                    )
+                    Text(
+                        text = "·",
+                        color = colors.textTertiary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    Text(
+                        text = habitTitle,
+                        style = FormaTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.textSecondary,
+                        fontSize = 12.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
+
+                // Visual 7-step progress segments + next milestone text
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val segmentCount = 7
+                    val filledSegments = (ringTarget * segmentCount).toInt().coerceIn(1, segmentCount)
+                    for (seg in 1..segmentCount) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (seg <= filledSegments) colors.accent
+                                    else colors.border.copy(alpha = 0.55f)
+                                )
+                        )
+                    }
+                    val remaining = (nextMilestone - safeStreak).coerceAtLeast(0)
+                    Text(
+                        text = if (remaining == 0) "$phaseName reached" else "${remaining}d to $phaseName",
+                        style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.readableAccent,
+                        fontSize = 10.sp,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
+            }
+
+            // Compact Circular Goal Progress Ring
+            Box(
+                modifier = Modifier.size(38.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val track = colors.border.copy(alpha = 0.5f)
+                val arc = colors.accent
+                Canvas(modifier = Modifier.size(38.dp)) {
+                    drawArc(
+                        color = track,
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = arc,
+                        startAngle = -90f,
+                        sweepAngle = 360f * ringProgress.value,
+                        useCenter = false,
+                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+                Text(
+                    text = "${safeStreak}d",
+                    style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = colors.readableAccent,
+                    fontSize = 10.sp
+                )
             }
         }
     }

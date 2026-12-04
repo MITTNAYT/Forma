@@ -6,6 +6,8 @@ import com.forma.app.core.util.DateUtils
 import com.forma.app.domain.model.AiGenerationResult
 import com.forma.app.domain.model.DaySchedule
 import com.forma.app.domain.model.Habit
+import com.forma.app.domain.model.MosaikDashboardState
+import com.forma.app.domain.model.MosaikMetricsCalculator
 import com.forma.app.domain.model.TimeOfDay
 import com.forma.app.domain.model.TimelineItem
 import com.forma.app.domain.model.TodayScheduleItem
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -50,7 +53,8 @@ class TodayViewModel @Inject constructor(
     private val zenFeedback: com.forma.app.core.audio.ZenFeedbackManager,
     private val billingRepository: BillingRepository,
     private val preferencesRepository: UserPreferencesRepository,
-    private val dailyReflectionRepository: com.forma.app.domain.repository.DailyReflectionRepository
+    private val dailyReflectionRepository: com.forma.app.domain.repository.DailyReflectionRepository,
+    private val notificationHelper: com.forma.app.core.notification.NotificationHelper
 ) : ViewModel() {
 
     private val _selectedDate = MutableStateFlow(DateUtils.today())
@@ -79,33 +83,19 @@ class TodayViewModel @Inject constructor(
         .flatMapLatest { date -> getTodayTimelineUseCase(date) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val isWinteringActive: StateFlow<Boolean> = habitRepository.getAllHabits()
-        .map { habits ->
-            val active = habits.filter { !it.archived }
-            active.isNotEmpty() && active.all { it.isWintering }
-        }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val completedDates: StateFlow<Set<String>> = habitRepository.getAllCompletions()
+        .map { completions -> completions.map { it.date }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    val mosaikState: StateFlow<MosaikDashboardState> = combine(
+        habitRepository.getAllHabits(includeArchived = true),
+        habitRepository.getAllCompletions()
+    ) { habits, completions ->
+        MosaikMetricsCalculator.compute(habits, completions)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, MosaikDashboardState())
 
     fun onDeckCompleted() {
         zenFeedback.onMilestoneReached()
-    }
-
-    fun toggleAllWintering(enableWintering: Boolean) {
-        viewModelScope.launch {
-            val habits = habitRepository.getAllHabits().first().filter { !it.archived }
-            habits.forEach { habit ->
-                if (habit.isWintering != enableWintering) {
-                    habitRepository.updateHabit(habit.copy(isWintering = enableWintering))
-                }
-            }
-            zenFeedback.onTaskToggled()
-            _eventFlow.emit(
-                TodayUiEvent.ShowToast(
-                    if (enableWintering) "Wintering Sanctuary enabled. All habits on guilt-free rest."
-                    else "Wintering Sanctuary disabled. Welcome back to your rituals!"
-                )
-            )
-        }
     }
 
     fun setChronotype(chronotype: com.forma.app.domain.model.Chronotype) {
@@ -284,11 +274,27 @@ class TodayViewModel @Inject constructor(
         }
     }
 
-    fun toggleHabitPause(habit: Habit) {
+    fun archiveHabit(habit: Habit) {
         viewModelScope.launch {
-            val updated = habit.copy(isWintering = !habit.isWintering)
-            habitRepository.updateHabit(updated)
+            val willArchive = !habit.archived
+            habitRepository.archiveHabit(habit.id, willArchive)
+            if (willArchive) {
+                notificationHelper.cancelHabitAlarm(habit.id)
+            } else {
+                habit.reminderTimeMinutes?.let { minutes ->
+                    notificationHelper.scheduleHabitAlarm(
+                        habitId = habit.id,
+                        habitName = habit.name,
+                        habitIcon = habit.icon,
+                        minutesFromMidnight = minutes,
+                        isNegative = habit.isNegative
+                    )
+                }
+            }
             zenFeedback.onTaskToggled()
+            _eventFlow.emit(
+                TodayUiEvent.ShowToast(if (willArchive) "'${habit.name}' archived." else "'${habit.name}' restored.")
+            )
         }
     }
 

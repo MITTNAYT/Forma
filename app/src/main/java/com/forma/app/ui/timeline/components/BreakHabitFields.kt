@@ -448,45 +448,45 @@ fun BreakHabitFields(
                 Spacer(modifier = Modifier.height(12.dp))
                 val timeStr = String.format(Locale.getDefault(), "%02d:%02d", reminderHour, reminderMinute)
 
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(colors.surfaceVariant.copy(alpha = 0.55f))
-                        .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .border(1.dp, accentColor.copy(alpha = 0.38f), RoundedCornerShape(16.dp))
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             showTimePicker = true
                         }
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.AccessTime,
                             contentDescription = "Time",
                             tint = accentColor,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Evening reflection at $timeStr",
-                            style = FormaTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            text = timeStr,
+                            style = FormaTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,
-                            fontSize = 13.sp
+                            fontSize = 16.sp
+                        )
+                        Text(
+                            text = "· Reflection time",
+                            style = FormaTheme.typography.labelSmall,
+                            color = accentColor,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp
                         )
                     }
-
-                    Text(
-                        text = "Change",
-                        style = FormaTheme.typography.labelSmall,
-                        color = accentColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
                 }
             }
         }
@@ -664,7 +664,7 @@ fun BreakHabitFields(
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = "Completed",
-                                    tint = if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White,
+                                    tint = if (accentColor.luminance() > 0.42f) Color(0xFF1A2416) else Color.White,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -796,35 +796,19 @@ fun BreakHabitFields(
         }
     }
 
-    // Time Picker Dialog for Evening Reflection
+    // Centered Unique Time Picker Dialog for Evening Reflection
     if (showTimePicker) {
-        val timePickerState = rememberTimePickerState(
+        FormaTimePickerDialog(
             initialHour = reminderHour,
             initialMinute = reminderMinute,
-            is24Hour = true
+            accentColor = accentColor,
+            title = "Reflection Time",
+            onDismiss = { showTimePicker = false },
+            onConfirm = { h, m ->
+                onReminderTimeChange(h, m)
+                showTimePicker = false
+            }
         )
-        DatePickerDialog(
-            onDismissRequest = { showTimePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onReminderTimeChange(timePickerState.hour, timePickerState.minute)
-                        showTimePicker = false
-                    }
-                ) {
-                    Text("Confirm", color = accentColor, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text("Cancel", color = colors.textSecondary)
-                }
-            }
-        ) {
-            Box(modifier = Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
-                TimeInput(state = timePickerState)
-            }
-        }
     }
 }
 

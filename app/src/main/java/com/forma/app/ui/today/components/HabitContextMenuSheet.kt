@@ -18,12 +18,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -61,7 +62,7 @@ fun HabitContextMenuSheet(
     onStartFocus: (TodayScheduleItem) -> Unit,
     onToggleCompletion: (TodayScheduleItem) -> Unit,
     onToggleSkip: (TodayScheduleItem) -> Unit,
-    onToggleWintering: (TodayScheduleItem) -> Unit,
+    onArchiveHabit: (TodayScheduleItem) -> Unit = {},
     onEditHabit: (TodayScheduleItem) -> Unit,
     isReadOnly: Boolean = false,
     modifier: Modifier = Modifier
@@ -224,11 +225,9 @@ fun HabitContextMenuSheet(
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
-                        text = if (isWintering) "Wintering Sanctuary • Guilt-free pause"
-                        else if (isSkipped) "Rested today • Streak preserved"
-                        else subtitle,
+                        text = if (isSkipped) "Skipped today" else subtitle,
                         style = FormaTheme.typography.bodySmall,
-                        color = if (isWintering || isSkipped) colors.accent else colors.textSecondary,
+                        color = if (isSkipped) colors.readableAccent else colors.textSecondary,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -293,17 +292,17 @@ fun HabitContextMenuSheet(
                     HorizontalDivider(color = colors.border.copy(alpha = 0.45f), thickness = 0.6.dp)
                 }
 
-                // Action 4: Wintering Sanctuary Mode (Only for Habit items)
+                // Action 4: Archive Habit (Only for Habit items)
                 if (item is TodayScheduleItem.HabitItem) {
                     ContextActionRow(
-                        icon = Icons.Rounded.AcUnit,
-                        iconTint = if (isWintering) colors.accent else colors.textTertiary,
-                        iconBackground = if (isWintering) colors.accentSoft else colors.surfaceVariant,
-                        title = if (isWintering) "Wake from Hibernation" else "Enter Wintering Sanctuary",
-                        subtitle = if (isWintering) "Reactivate ritual into active schedule" else "Pause ritual indefinitely without penalties",
+                        icon = if (item.habit.archived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                        iconTint = colors.textTertiary,
+                        iconBackground = colors.surfaceVariant,
+                        title = if (item.habit.archived) "Restore Habit" else "Archive Habit",
+                        subtitle = if (item.habit.archived) "Move back to active habits" else "Store quietly without deleting history",
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onToggleWintering(item)
+                            onArchiveHabit(item)
                         }
                     )
 

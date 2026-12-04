@@ -21,31 +21,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.forma.app.core.designsystem.FormaTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 
 /**
- * FormaEmblem – Bauhaus Architectural "F" Emblem.
+ * FormaEmblem – 3-Ribbon Ascending Architectural "F" Emblem.
  *
- * Embodying the Bauhaus philosophy ("Form follows function"):
- * - A tactile ceramic stone disc foundation
- * - A vertical structural habit spine (the consistency column)
- * - Two cantilevered horizontal beams forming the architectural "F"
- * - A golden-ratio focal balance point
- * - Tactile ambient shadows, subtle bevels, and living spring assembly
+ * Inspired by layered diagonal ribbons ascending up and right:
+ * - Dark obsidian/espresso rounded squircle frame with subtle Matcha Oat rim
+ * - Bottom stem leaf + middle crossing ribbon + top ascending wing
+ * - Choreographed diagonal rail assembly animation when [animated] is true
  */
 @Composable
 fun FormaEmblem(
@@ -57,113 +52,113 @@ fun FormaEmblem(
     discBaseColor: Color = FormaTheme.colors.surface,
     pearlColor: Color = FormaTheme.colors.onAccent
 ) {
-    // ── Continuous Zen Breathing Aura ──────────────────────────────
-    val infiniteTransition = rememberInfiniteTransition(label = "zen_breathe")
+    val colors = FormaTheme.colors
+    val tileSurfaceColor = discBaseColor
+    val ribbonBrush = remember(glyphColor, colors.readableAccent, colors.isDark, discBaseColor) {
+        val primaryStop = if (!colors.isDark && glyphColor == colors.accent) {
+            colors.readableAccent
+        } else {
+            glyphColor
+        }
+        val secondaryStop = glyphColor
+        Brush.linearGradient(
+            colors = listOf(primaryStop, secondaryStop)
+        )
+    }
+
+    // Continuous serene breathing aura
+    val infiniteTransition = rememberInfiniteTransition(label = "forma_aura_breathe")
     val auraBreath by infiniteTransition.animateFloat(
         initialValue = 0.94f,
-        targetValue = 1.10f,
+        targetValue = 1.08f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3400, easing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)),
+            animation = tween(durationMillis = 3200, easing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)),
             repeatMode = RepeatMode.Reverse
         ),
         label = "auraBreath"
     )
     val auraAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.55f,
+        initialValue = 0.28f,
+        targetValue = 0.56f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3400, easing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)),
+            animation = tween(durationMillis = 3200, easing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)),
             repeatMode = RepeatMode.Reverse
         ),
         label = "auraAlpha"
     )
-    // ── Mindful Keystone Assembly Sequence ─────────────────────────
-    val discScale = remember { Animatable(if (animated) 0.82f else 1f) }
-    val discAlpha = remember { Animatable(if (animated) 0f else 1f) }
-    val columnProgress = remember { Animatable(if (animated) 0f else 1f) }
-    val topBeamProgress = remember { Animatable(if (animated) 0f else 1f) }
-    val midBeamProgress = remember { Animatable(if (animated) 0f else 1f) }
-    val specularAlpha = remember { Animatable(if (animated) 0f else 0.8f) }
-    val rippleRadius = remember { Animatable(0f) }
-    val rippleAlpha = remember { Animatable(0f) }
-    val settleScale = remember { Animatable(1f) }
+
+    // Opening assembly sequence animatables
+    val frameScale = remember { Animatable(if (animated) 0.86f else 1f) }
+    val frameAlpha = remember { Animatable(if (animated) 0f else 1f) }
+    val bottomSlide = remember { Animatable(if (animated) 0f else 1f) }
+    val midSlide = remember { Animatable(if (animated) 0f else 1f) }
+    val topSlide = remember { Animatable(if (animated) 0f else 1f) }
+    val sheenAlpha = remember { Animatable(0f) }
+    val pulseRadius = remember { Animatable(0f) }
+    val pulseAlpha = remember { Animatable(0f) }
 
     if (animated) {
         LaunchedEffect(Unit) {
-            // 1. Ceramic Foundation Disc rises
-            launch { discAlpha.animateTo(1f, tween(320)) }
+            // 1. Dark squircle foundation settles in
+            launch { frameAlpha.animateTo(1f, tween(280, easing = FastOutSlowInEasing)) }
             launch {
-                discScale.animateTo(
+                frameScale.animateTo(
                     targetValue = 1f,
                     animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        dampingRatio = 0.78f,
                         stiffness = Spring.StiffnessLow
                     )
                 )
             }
 
-            // 2. Foundation Cairn Stone rises from ceramic base
-            delay(100)
+            // 2. Bottom anchor leaf glides up its 30° diagonal rail
+            delay(110)
             launch {
-                columnProgress.animateTo(
+                bottomSlide.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(
-                        durationMillis = 420,
-                        easing = CubicBezierEasing(0.18f, 0.0f, 0.15f, 1.0f)
+                    animationSpec = spring(
+                        dampingRatio = 0.76f,
+                        stiffness = Spring.StiffnessMediumLow
                     )
                 )
             }
 
-            // 3. Middle Cantilever Stone glides into equilibrium
-            delay(120)
+            // 3. Middle crossing ribbon glides into alignment
+            delay(110)
             launch {
-                midBeamProgress.animateTo(
+                midSlide.animateTo(
                     targetValue = 1f,
                     animationSpec = spring(
-                        dampingRatio = 0.68f,
+                        dampingRatio = 0.74f,
                         stiffness = Spring.StiffnessLow
                     )
                 )
             }
 
-            // 4. Top Keystone settles onto the cairn stack
-            delay(160)
+            // 4. Top ascending wing snaps cleanly into form
+            delay(110)
             launch {
-                topBeamProgress.animateTo(
+                topSlide.animateTo(
                     targetValue = 1f,
                     animationSpec = spring(
-                        dampingRatio = 0.68f,
+                        dampingRatio = 0.72f,
                         stiffness = Spring.StiffnessLow
                     )
                 )
             }
 
-            // 5. Specular Glaze Highlight & Architectural Micro-Ripple
-            delay(160)
+            // 5. Crisp Matcha aura pulse & soft specular shimmer once locked
+            delay(280)
             launch {
-                specularAlpha.animateTo(1f, tween(200))
-                delay(120)
-                specularAlpha.animateTo(0.75f, tween(300))
+                pulseAlpha.animateTo(0.45f, tween(90))
+                launch { pulseRadius.animateTo(1f, tween(560, easing = FastOutSlowInEasing)) }
+                delay(150)
+                pulseAlpha.animateTo(0f, tween(360))
             }
             launch {
-                rippleAlpha.animateTo(0.40f, tween(100))
-                launch {
-                    rippleRadius.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
-                }
-                delay(180)
-                rippleAlpha.animateTo(0f, tween(420))
-            }
-
-            // 7. Tactile settle breath
-            launch {
-                settleScale.animateTo(
-                    targetValue = 1.02f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-                )
-                settleScale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
-                )
+                sheenAlpha.animateTo(1f, tween(220))
+                delay(160)
+                sheenAlpha.animateTo(0f, tween(340))
             }
         }
     }
@@ -179,14 +174,13 @@ fun FormaEmblem(
             val cy = h / 2f
             val unit = w / 108f
 
-            val overallScale = settleScale.value * discScale.value
-            val globalAlpha = discAlpha.value
+            val globalAlpha = frameAlpha.value
 
             withTransform({
-                scale(overallScale, overallScale, Offset(cx, cy))
+                scale(frameScale.value, frameScale.value, Offset(cx, cy))
             }) {
-                // ── 1. Serene Ambient Aura ─────────────────────────────
-                val auraR = w * 0.48f * auraBreath
+                // 1. Soft Matcha Oat Ambient Aura
+                val auraR = w * 0.54f * auraBreath
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -200,239 +194,181 @@ fun FormaEmblem(
                     center = Offset(cx, cy)
                 )
 
-                // ── 2. Expanding Architectural Ripple ──────────────────
-                if (rippleAlpha.value > 0f) {
-                    val rr = w * 0.46f * rippleRadius.value
+                // 2. Expanding Lock-In Ring Pulse
+                if (pulseAlpha.value > 0f) {
+                    val pr = w * 0.42f + (w * 0.14f * pulseRadius.value)
                     drawCircle(
-                        color = glyphColor.copy(alpha = rippleAlpha.value * 0.45f),
-                        radius = rr.coerceAtLeast(1f),
+                        color = glyphColor.copy(alpha = pulseAlpha.value),
+                        radius = pr,
                         center = Offset(cx, cy),
-                        style = Stroke(width = w * 0.015f)
+                        style = Stroke(width = 1.6f * unit)
                     )
                 }
 
-                // ── 3. Base Elevated Ceramic Stone Disc ────────────────
-                val baseDiscRadius = w * 0.40f
+                // 3. Elevated Rounded Squircle Tile
+                val cardPad = 14f * unit
+                val cardSize = w - cardPad * 2f
+                val cardCorner = 24f * unit
+
                 // Directional Ambient Shadow
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.12f * globalAlpha),
-                            Color.Black.copy(alpha = 0.035f * globalAlpha),
-                            Color.Transparent
-                        ),
-                        center = Offset(cx + w * 0.02f, cy + h * 0.035f),
-                        radius = baseDiscRadius * 1.14f
-                    ),
-                    radius = baseDiscRadius * 1.08f,
-                    center = Offset(cx + w * 0.02f, cy + h * 0.035f)
-                )
-                // Disc Surface
-                drawCircle(
-                    color = discBaseColor.copy(alpha = globalAlpha),
-                    radius = baseDiscRadius,
-                    center = Offset(cx, cy)
-                )
-                // Tactile Bevel Rim
-                drawCircle(
-                    color = Color.Black.copy(alpha = 0.05f * globalAlpha),
-                    radius = baseDiscRadius,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = 1f)
-                )
-                // Debossed Outer Circular Groove
-                drawCircle(
-                    color = Color.Black.copy(alpha = 0.035f * globalAlpha),
-                    radius = baseDiscRadius * 0.88f,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = 1.2f)
+                drawRoundRect(
+                    color = Color.Black.copy(alpha = 0.14f * globalAlpha),
+                    topLeft = Offset(cardPad + 1f * unit, cardPad + 4f * unit),
+                    size = Size(cardSize, cardSize),
+                    cornerRadius = CornerRadius(cardCorner, cardCorner)
                 )
 
-                // ── 4. Concept C: Mindful Keystone ("F" Zen Cairn Stones) ───────
-                // 108-unit grid, optically balanced cairn stack
-                // Stone 1 (Top Keystone): 44 x 13, R 6.5
-                val s1Left = 31.5f * unit
-                val s1Right = 75.5f * unit
-                val s1Top = 28.0f * unit
-                val s1Bottom = 41.0f * unit
-                val s1Width = s1Right - s1Left
-                val s1Height = s1Bottom - s1Top
-                val s1Radius = 6.5f * unit
+                // Theme Surface Squircle Tile (Matches active Light/Dark theme cleanly)
+                drawRoundRect(
+                    color = tileSurfaceColor.copy(alpha = globalAlpha),
+                    topLeft = Offset(cardPad, cardPad),
+                    size = Size(cardSize, cardSize),
+                    cornerRadius = CornerRadius(cardCorner, cardCorner)
+                )
 
-                // Stone 2 (Middle Cantilever Stone): 34 x 12, R 6.0
-                val s2Left = 31.5f * unit
-                val s2Right = 65.5f * unit
-                val s2Top = 46.0f * unit
-                val s2Bottom = 58.0f * unit
-                val s2Width = s2Right - s2Left
-                val s2Height = s2Bottom - s2Top
-                val s2Radius = 6.0f * unit
+                // Hairline Theme Border Rim
+                drawRoundRect(
+                    color = colors.border.copy(alpha = 0.72f * globalAlpha),
+                    topLeft = Offset(cardPad, cardPad),
+                    size = Size(cardSize, cardSize),
+                    cornerRadius = CornerRadius(cardCorner, cardCorner),
+                    style = Stroke(width = 1.1f * unit)
+                )
 
-                // Stone 3 (Foundation Cairn Stone): 13 x 15, R 6.5
-                val s3Left = 32.5f * unit
-                val s3Right = 45.5f * unit
-                val s3Top = 63.0f * unit
-                val s3Bottom = 78.0f * unit
-                val s3Width = s3Right - s3Left
-                val s3Height = s3Bottom - s3Top
-                val s3Radius = 6.5f * unit
+                // 4. Three Ascending Diagonal "F" Ribbons (scaled crisply inside tile)
+                val topPath = buildDiagonalRibbonPath(
+                    xLeft = 44.5f,
+                    xRight = 72.5f,
+                    yLeftTop = 43.0f,
+                    thickness = 10.6f,
+                    slope = 0.58f,
+                    cornerR = 4.6f,
+                    unit = unit
+                )
+                val midPath = buildDiagonalRibbonPath(
+                    xLeft = 35.5f,
+                    xRight = 64.5f,
+                    yLeftTop = 61.8f,
+                    thickness = 10.6f,
+                    slope = 0.58f,
+                    cornerR = 4.6f,
+                    unit = unit
+                )
+                val botPath = buildDiagonalRibbonPath(
+                    xLeft = 44.5f,
+                    xRight = 54.0f,
+                    yLeftTop = 70.2f,
+                    thickness = 10.6f,
+                    slope = 0.58f,
+                    cornerR = 4.2f,
+                    unit = unit
+                )
 
-                // Unified Cast Shadow of all 3 Cairn Stones onto Disc
-                val shadowOffset = Offset(1.5f * unit, 2.5f * unit)
-                val fullCairnPath = Path().apply {
-                    addRoundRect(
-                        RoundRect(
-                            rect = Rect(s1Left, s1Top, s1Right, s1Bottom),
-                            cornerRadius = CornerRadius(s1Radius, s1Radius)
-                        )
-                    )
-                    addRoundRect(
-                        RoundRect(
-                            rect = Rect(s2Left, s2Top, s2Right, s2Bottom),
-                            cornerRadius = CornerRadius(s2Radius, s2Radius)
-                        )
-                    )
-                    addRoundRect(
-                        RoundRect(
-                            rect = Rect(s3Left, s3Top, s3Right, s3Bottom),
-                            cornerRadius = CornerRadius(s3Radius, s3Radius)
-                        )
-                    )
-                }
-
-                // Draw Cairn Cast Shadow
+                // Scale 0.90 around center inside tile & animate each along its 30° rail
                 withTransform({
-                    translate(shadowOffset.x, shadowOffset.y)
+                    scale(0.90f, 0.90f, Offset(cx, cy))
                 }) {
-                    drawPath(
-                        path = fullCairnPath,
-                        color = Color.Black.copy(alpha = 0.12f * globalAlpha * columnProgress.value)
-                    )
-                }
+                    val railShift = 18f * unit
 
-                // ── 5. Foundation Cairn Stone (Rising Habit Anchor) ──────
-                val currentS3Height = s3Height * columnProgress.value
-                if (currentS3Height > 0f) {
-                    val clipS3 = Path().apply {
-                        addRect(
-                            Rect(
-                                left = s3Left - 1f,
-                                top = s3Bottom - currentS3Height,
-                                right = s3Right + 1f,
-                                bottom = s3Bottom + 1f
+                    // Bottom leaf
+                    val b = bottomSlide.value.coerceIn(0f, 1f)
+                    if (b > 0.01f) {
+                        val inv = 1f - b
+                        withTransform({
+                            translate(-railShift * inv * 0.86f, railShift * inv * 0.50f)
+                        }) {
+                            drawPath(
+                                path = botPath,
+                                brush = ribbonBrush,
+                                alpha = 0.90f * b * globalAlpha
                             )
-                        )
+                            if (sheenAlpha.value > 0f) {
+                                drawPath(
+                                    path = botPath,
+                                    color = pearlColor.copy(alpha = 0.32f * sheenAlpha.value)
+                                )
+                            }
+                        }
                     }
-                    clipPath(clipS3) {
-                        // Deep foundation shadow
-                        drawRoundRect(
-                            color = Color.Black.copy(alpha = 0.18f * globalAlpha),
-                            topLeft = Offset(s3Left, s3Top + 0.8f * unit),
-                            size = Size(s3Width, s3Height),
-                            cornerRadius = CornerRadius(s3Radius, s3Radius)
-                        )
-                        // Foundation Stone Body
-                        drawRoundRect(
-                            color = glyphColor.copy(alpha = globalAlpha),
-                            topLeft = Offset(s3Left, s3Top),
-                            size = Size(s3Width, s3Height),
-                            cornerRadius = CornerRadius(s3Radius, s3Radius)
-                        )
-                        // Specular Crest Highlight
-                        if (specularAlpha.value > 0f) {
-                            drawLine(
-                                color = pearlColor.copy(alpha = 0.45f * specularAlpha.value * globalAlpha),
-                                start = Offset(36f * unit, 64f * unit),
-                                end = Offset(41f * unit, 64f * unit),
-                                strokeWidth = 1.0f * unit,
-                                cap = StrokeCap.Round
+
+                    // Middle ribbon
+                    val m = midSlide.value.coerceIn(0f, 1f)
+                    if (m > 0.01f) {
+                        val inv = 1f - m
+                        withTransform({
+                            translate(-railShift * inv * 0.86f, railShift * inv * 0.50f)
+                        }) {
+                            drawPath(
+                                path = midPath,
+                                brush = ribbonBrush,
+                                alpha = m * globalAlpha
                             )
                         }
                     }
-                }
 
-                // ── 6. Middle Cantilever Stone (Floating Balance) ─────────
-                val currentS2Width = s2Width * midBeamProgress.value
-                if (currentS2Width > 0f) {
-                    val clipS2 = Path().apply {
-                        addRect(
-                            Rect(
-                                left = s2Left - 1f,
-                                top = s2Top - 1f,
-                                right = s2Left + currentS2Width + 1f,
-                                bottom = s2Bottom + 1f
+                    // Top ascending wing
+                    val t = topSlide.value.coerceIn(0f, 1f)
+                    if (t > 0.01f) {
+                        val inv = 1f - t
+                        withTransform({
+                            translate(-railShift * inv * 0.86f, railShift * inv * 0.50f)
+                        }) {
+                            drawPath(
+                                path = topPath,
+                                brush = ribbonBrush,
+                                alpha = t * globalAlpha
                             )
-                        )
-                    }
-                    clipPath(clipS2) {
-                        // Shadow bevel
-                        drawRoundRect(
-                            color = Color.Black.copy(alpha = 0.16f * globalAlpha),
-                            topLeft = Offset(s2Left, s2Top + 0.8f * unit),
-                            size = Size(s2Width, s2Height),
-                            cornerRadius = CornerRadius(s2Radius, s2Radius)
-                        )
-                        // Stone Body
-                        drawRoundRect(
-                            color = glyphColor.copy(alpha = globalAlpha),
-                            topLeft = Offset(s2Left, s2Top),
-                            size = Size(s2Width, s2Height),
-                            cornerRadius = CornerRadius(s2Radius, s2Radius)
-                        )
-                        // Specular Crest Highlight
-                        if (specularAlpha.value > 0f) {
-                            drawLine(
-                                color = pearlColor.copy(alpha = 0.45f * specularAlpha.value * globalAlpha),
-                                start = Offset(38f * unit, 47f * unit),
-                                end = Offset(58f * unit, 47f * unit),
-                                strokeWidth = 1.0f * unit,
-                                cap = StrokeCap.Round
-                            )
-                        }
-                    }
-                }
-
-                // ── 7. Top Keystone (Broad Resting Capstone) ─────────────
-                val currentS1Width = s1Width * topBeamProgress.value
-                if (currentS1Width > 0f) {
-                    val clipS1 = Path().apply {
-                        addRect(
-                            Rect(
-                                left = s1Left - 1f,
-                                top = s1Top - 1f,
-                                right = s1Left + currentS1Width + 1f,
-                                bottom = s1Bottom + 1f
-                            )
-                        )
-                    }
-                    clipPath(clipS1) {
-                        // Top keystone foundation shadow
-                        drawRoundRect(
-                            color = Color.Black.copy(alpha = 0.16f * globalAlpha),
-                            topLeft = Offset(s1Left, s1Top + 0.8f * unit),
-                            size = Size(s1Width, s1Height),
-                            cornerRadius = CornerRadius(s1Radius, s1Radius)
-                        )
-                        // Top keystone body
-                        drawRoundRect(
-                            color = glyphColor.copy(alpha = globalAlpha),
-                            topLeft = Offset(s1Left, s1Top),
-                            size = Size(s1Width, s1Height),
-                            cornerRadius = CornerRadius(s1Radius, s1Radius)
-                        )
-                        // Specular crest highlight
-                        if (specularAlpha.value > 0f) {
-                            drawLine(
-                                color = pearlColor.copy(alpha = 0.45f * specularAlpha.value * globalAlpha),
-                                start = Offset(38f * unit, 29f * unit),
-                                end = Offset(68f * unit, 29f * unit),
-                                strokeWidth = 1.2f * unit,
-                                cap = StrokeCap.Round
-                            )
+                            if (sheenAlpha.value > 0f) {
+                                drawPath(
+                                    path = topPath,
+                                    color = pearlColor.copy(alpha = 0.25f * sheenAlpha.value)
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+private fun buildDiagonalRibbonPath(
+    xLeft: Float,
+    xRight: Float,
+    yLeftTop: Float,
+    thickness: Float,
+    slope: Float,
+    cornerR: Float,
+    unit: Float
+): Path {
+    val norm = sqrt(1f + slope * slope)
+    val cosA = 1f / norm
+    val sinA = slope / norm
+
+    val dxCurve = cornerR * cosA
+    val dyCurve = cornerR * sinA
+
+    val yRightTop = yLeftTop - slope * (xRight - xLeft)
+    val yRightBot = yRightTop + thickness
+    val yLeftBot = yLeftTop + thickness
+
+    return Path().apply {
+        moveTo(xLeft * unit, (yLeftTop + cornerR) * unit)
+        quadraticTo(
+            xLeft * unit,
+            yLeftTop * unit,
+            (xLeft + dxCurve) * unit,
+            (yLeftTop - dyCurve) * unit
+        )
+        lineTo(xRight * unit, yRightTop * unit)
+        lineTo(xRight * unit, (yRightBot - cornerR) * unit)
+        quadraticTo(
+            xRight * unit,
+            yRightBot * unit,
+            (xRight - dxCurve) * unit,
+            (yRightBot + dyCurve) * unit
+        )
+        lineTo(xLeft * unit, yLeftBot * unit)
+        close()
     }
 }

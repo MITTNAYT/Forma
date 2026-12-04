@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -175,7 +176,9 @@ fun BehanceHabitCard(
     // Optimistic toggle feedback
     var localIsDone: Boolean by remember(isDone) { mutableStateOf(isDone) }
     val checkScale = remember { Animatable(1f) }
+    val cardScale = remember { Animatable(1f) }
     val sparkProgress = remember { Animatable(0f) }
+    val completionFlash = remember { Animatable(0f) }
 
     val handleToggleWithBurst = {
         val nextState = !localIsDone
@@ -189,8 +192,16 @@ fun BehanceHabitCard(
         }
         if (nextState) {
             scope.launch {
+                cardScale.snapTo(0.985f)
+                cardScale.animateTo(1f, animationSpec = FormaMotion.snappyFloat)
+            }
+            scope.launch {
+                completionFlash.snapTo(1f)
+                completionFlash.animateTo(0f, animationSpec = tween(durationMillis = 450, easing = FormaMotion.naturalDecelerate))
+            }
+            scope.launch {
                 sparkProgress.snapTo(0f)
-                sparkProgress.animateTo(1f, animationSpec = tween(durationMillis = 300, easing = FormaMotion.naturalDecelerate))
+                sparkProgress.animateTo(1f, animationSpec = tween(durationMillis = 350, easing = FormaMotion.naturalDecelerate))
                 sparkProgress.snapTo(0f)
             }
         }
@@ -200,8 +211,10 @@ fun BehanceHabitCard(
     val isHero = (index == 0 && !localIsDone && !isSkipped && !isWintering)
 
     // Card border and background
+    val flashValue = completionFlash.value
     val animatedBorderColor by animateColorAsState(
         targetValue = when {
+            flashValue > 0f -> cardAccent.copy(alpha = (0.4f + 0.6f * flashValue).coerceIn(0f, 1f))
             isHero -> cardAccent.copy(alpha = 0.55f)
             localIsDone -> colors.border.copy(alpha = 0.35f)
             isSkipped -> colors.border.copy(alpha = 0.30f)
@@ -219,11 +232,15 @@ fun BehanceHabitCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .padding(horizontal = 20.dp, vertical = 5.dp)
+            .graphicsLayer {
+                scaleX = cardScale.value
+                scaleY = cardScale.value
+            }
             .clip(RoundedCornerShape(22.dp))
             .background(cardBg)
             .border(
-                width = if (isHero) 1.5.dp else 1.dp,
+                width = if (isHero || flashValue > 0f) 1.5.dp else 1.dp,
                 color = animatedBorderColor,
                 shape = RoundedCornerShape(22.dp)
             )
@@ -232,13 +249,13 @@ fun BehanceHabitCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
 
-            // ── Tier 1: State Pill & Secondary Quick Actions ─────────────
+            // ── Top Metadata Bar: Kicker & Status ───────────────────────
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // State Badge (distinct by shape AND icon)
+                // Category / Rhythm Kicker
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     when {
                         isWintering -> {
@@ -326,7 +343,7 @@ fun BehanceHabitCard(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(cardAccent.copy(alpha = 0.12f))
+                                    .background(if (localIsDone) colors.surfaceVariant else cardAccent.copy(alpha = 0.10f))
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
                             ) {
                                 Text(
@@ -347,202 +364,65 @@ fun BehanceHabitCard(
                     }
                 }
 
-                // Secondary actions row (Skip, Focus, Ride Urge, Undo)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                // Status tag or Read-Only Lock on the right
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     if (isReadOnly) {
                         Box(
                             modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onReadOnlyAttempt()
-                                },
+                                .height(22.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(colors.surfaceVariant)
+                                .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .height(26.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.surfaceVariant)
-                                    .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Lock,
-                                        contentDescription = "Past record locked",
-                                        tint = colors.textTertiary,
-                                        modifier = Modifier.size(11.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "LOCKED",
-                                        style = FormaTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = colors.textTertiary,
-                                        fontSize = 9.5.sp
-                                    )
-                                }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Lock,
+                                    contentDescription = "Past record locked",
+                                    tint = colors.textTertiary,
+                                    modifier = Modifier.size(10.dp)
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = "LOCKED",
+                                    style = FormaTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textTertiary,
+                                    fontSize = 8.5.sp
+                                )
                             }
                         }
-                    } else if (isSkipped) {
+                    } else if (isHero) {
                         Box(
                             modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .formaPressEffect(targetScale = 0.90f) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onUnskip()
-                                },
-                            contentAlignment = Alignment.Center
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(cardAccent.copy(alpha = 0.12f))
+                                .padding(horizontal = 7.dp, vertical = 2.5.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .height(26.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.surfaceVariant)
-                                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.Undo,
-                                        contentDescription = "Undo Rest",
-                                        tint = colors.accent,
-                                        modifier = Modifier.size(11.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Undo",
-                                        style = FormaTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = colors.accent,
-                                        fontSize = 10.sp
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "NEXT UP",
+                                style = FormaTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = cardAccent,
+                                fontSize = 9.sp,
+                                letterSpacing = 0.6.sp
+                            )
                         }
-                    } else if (!localIsDone && !isWintering) {
-                        if (isNegative) {
-                            // Ride Urge Button (48dp touch target)
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .formaPressEffect(targetScale = 0.90f) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onRideUrge()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .height(26.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(cardAccent.copy(alpha = 0.12f))
-                                        .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 8.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Shield,
-                                            contentDescription = "Ride urge",
-                                            tint = cardAccent,
-                                            modifier = Modifier.size(11.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = "Ride Urge",
-                                            style = FormaTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = cardAccent,
-                                            fontSize = 10.sp
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            if (isHabit) {
-                                // Skip / Rest button (48dp touch target)
-                                Box(
-                                    modifier = Modifier
-                                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                        .formaPressEffect(targetScale = 0.90f) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onSkip()
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .height(26.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                                            .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                            .padding(horizontal = 8.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.SkipNext,
-                                                contentDescription = "Skip today",
-                                                tint = colors.textSecondary,
-                                                modifier = Modifier.size(11.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(3.dp))
-                                            Text(
-                                                text = "Skip",
-                                                style = FormaTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = colors.textSecondary,
-                                                fontSize = 10.sp
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Focus timer button (48dp touch target)
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .formaPressEffect(targetScale = 0.90f) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onStartFocus()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .height(26.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(cardAccent.copy(alpha = 0.12f))
-                                        .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 8.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Timer,
-                                            contentDescription = "Focus Timer",
-                                            tint = cardAccent,
-                                            modifier = Modifier.size(11.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(3.dp))
-                                        Text(
-                                            text = "Focus",
-                                            style = FormaTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = cardAccent,
-                                            fontSize = 10.sp
-                                        )
-                                    }
-                                }
-                            }
+                    } else if (currentStreak > 0 && !isNegative && !localIsDone && !isSkipped) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFE5B842).copy(alpha = 0.14f))
+                                .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                        ) {
+                            Text(
+                                text = "${currentStreak}d streak",
+                                style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFC4971A),
+                                fontSize = 9.5.sp
+                            )
                         }
                     }
                 }
@@ -550,7 +430,7 @@ fun BehanceHabitCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // ── Tier 2: Main Row (Icon, Title, Secondary line, Primary Action) ─
+            // ── Core Habit Row: Icon + Title/Context + Primary Action ────
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -561,28 +441,28 @@ fun BehanceHabitCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Sculptural Icon Squircle
-                    val iconBg = if (localIsDone || isSkipped) colors.surfaceVariant else cardAccent.copy(alpha = 0.15f)
+                    val iconBg = if (localIsDone || isSkipped) colors.surfaceVariant else cardAccent.copy(alpha = 0.12f)
                     val iconTint = if (localIsDone || isSkipped) colors.textTertiary else cardAccent
 
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(15.dp))
                             .background(iconBg)
-                            .border(1.dp, cardAccent.copy(alpha = 0.3f), RoundedCornerShape(14.dp)),
+                            .border(1.dp, cardAccent.copy(alpha = 0.25f), RoundedCornerShape(15.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         FormaIcon(
                             iconKey = iconKey,
                             contentDescription = title,
                             tint = iconTint,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(13.dp))
 
-                    // Title & Secondary Line
+                    // Title & Context Line
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
@@ -596,8 +476,8 @@ fun BehanceHabitCard(
                                 isWintering -> colors.textSecondary
                                 else -> colors.textPrimary
                             },
-                            fontSize = 15.5.sp,
-                            lineHeight = 20.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 21.sp,
                             textDecoration = if (localIsDone && !isNegative) TextDecoration.LineThrough else TextDecoration.None,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -605,7 +485,7 @@ fun BehanceHabitCard(
 
                         Spacer(modifier = Modifier.height(3.dp))
 
-                        // Secondary Info Line
+                        // Context Info Line
                         if (isNegative) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -618,7 +498,7 @@ fun BehanceHabitCard(
                                     color = cardAccent,
                                     fontSize = 12.sp
                                 )
-                                if (habit.urgesDeflected > 0) {
+                                if (habit?.urgesDeflected != null && habit.urgesDeflected > 0) {
                                     Text(
                                         text = " · ${habit.urgesDeflected} deflected",
                                         style = FormaTheme.typography.bodySmall.copy(
@@ -633,7 +513,7 @@ fun BehanceHabitCard(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (isSkipped) {
                                     Text(
-                                        text = "Streak preserved · Rest freely",
+                                        text = "Streak preserved · Resting today",
                                         style = FormaTheme.typography.bodySmall,
                                         color = colors.textSecondary,
                                         fontSize = 12.sp
@@ -666,19 +546,6 @@ fun BehanceHabitCard(
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
                                 }
-
-                                if (currentStreak > 0 && !isNegative) {
-                                    Text(
-                                        text = " · ${currentStreak}d streak",
-                                        style = FormaTheme.typography.bodySmall.copy(
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        fontWeight = FontWeight.Medium,
-                                        color = if (localIsDone) colors.textTertiary else cardAccent,
-                                        fontSize = 12.sp,
-                                        maxLines = 1
-                                    )
-                                }
                             }
                         }
 
@@ -697,9 +564,14 @@ fun BehanceHabitCard(
                                         .background(colors.surfaceVariant)
                                 ) {
                                     val progressFraction = doneSubtasks.toFloat() / totalSubtasks.toFloat()
+                                    val animatedProgressFraction by animateFloatAsState(
+                                        targetValue = progressFraction,
+                                        animationSpec = FormaMotion.snappyFloat,
+                                        label = "subtask_p_anim"
+                                    )
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(fraction = progressFraction)
+                                            .fillMaxWidth(fraction = animatedProgressFraction)
                                             .height(3.dp)
                                             .clip(CircleShape)
                                             .background(cardAccent)
@@ -722,70 +594,44 @@ fun BehanceHabitCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // ── Primary Actions Cluster ──────────────────────────────
+                // ── Primary Action on Right ──────────────────────────────
                 if (isNegative) {
-                    // Break Habit: "Stayed clean" & "I slipped" actions
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        // "Stayed clean" primary button
-                        Box(
-                            modifier = Modifier
-                                .height(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (localIsDone) cardAccent.copy(alpha = 0.16f) else cardAccent)
-                                .border(
-                                    1.dp,
-                                    if (localIsDone) cardAccent.copy(alpha = 0.4f) else cardAccent,
-                                    RoundedCornerShape(10.dp)
-                                )
-                                .formaPressEffect(targetScale = 0.92f) {
-                                    if (isReadOnly) {
-                                        onReadOnlyAttempt()
-                                    } else {
-                                        handleToggleWithBurst()
-                                    }
+                    // Break Habit: "Stayed clean" primary button
+                    Box(
+                        modifier = Modifier
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (localIsDone) cardAccent.copy(alpha = 0.16f) else cardAccent)
+                            .border(
+                                1.dp,
+                                if (localIsDone) cardAccent.copy(alpha = 0.4f) else cardAccent,
+                                RoundedCornerShape(10.dp)
+                            )
+                            .formaPressEffect(targetScale = 0.92f) {
+                                if (isReadOnly) {
+                                    onReadOnlyAttempt()
+                                } else {
+                                    handleToggleWithBurst()
                                 }
-                                .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = if (localIsDone) cardAccent else Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (localIsDone) "Stayed clean" else "Stayed clean",
-                                    style = FormaTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (localIsDone) cardAccent else Color.White,
-                                    fontSize = 11.5.sp
-                                )
                             }
-                        }
-
-                        // "I slipped" subtle button with 48dp minimum touch target
-                        if (!isReadOnly) {
-                            Box(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { showSlipConfirmation = true }
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "I slipped",
-                                    style = FormaTheme.typography.labelSmall,
-                                    color = colors.textTertiary,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp
-                                )
-                            }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = if (localIsDone) cardAccent else Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Defended",
+                                style = FormaTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (localIsDone) cardAccent else Color.White,
+                                fontSize = 11.5.sp
+                            )
                         }
                     }
                 } else if (isWintering) {
@@ -839,19 +685,21 @@ fun BehanceHabitCard(
                         contentAlignment = Alignment.Center
                     ) {
                         if (sparkProgress.value > 0f) {
-                            Canvas(modifier = Modifier.size(48.dp)) {
+                            Canvas(modifier = Modifier.size(52.dp)) {
                                 val center = Offset(size.width / 2f, size.height / 2f)
                                 val progress = sparkProgress.value
-                                val radius = 13.dp.toPx() + (progress * 9.dp.toPx())
+                                val radius = 13.dp.toPx() + (progress * 11.dp.toPx())
                                 val alpha = (1f - progress).coerceIn(0f, 1f)
-                                val particleCount = 6
+                                val particleCount = 8
                                 for (i in 0 until particleCount) {
-                                    val angle = (i * (360.0 / particleCount) + 15.0) * (Math.PI / 180.0)
+                                    val angle = (i * (360.0 / particleCount) + 12.0) * (Math.PI / 180.0)
                                     val x = center.x + (radius * cos(angle)).toFloat()
                                     val y = center.y + (radius * sin(angle)).toFloat()
+                                    val particleColor = if (i % 2 == 0) cardAccent.copy(alpha = alpha) else Color(0xFFE5B842).copy(alpha = alpha)
+                                    val particleRadius = if (i % 2 == 0) (2.8.dp.toPx() * (1f - progress)).coerceAtLeast(1f) else (2.0.dp.toPx() * (1f - progress)).coerceAtLeast(1f)
                                     drawCircle(
-                                        color = cardAccent.copy(alpha = alpha),
-                                        radius = (2.5.dp.toPx() * (1f - progress)).coerceAtLeast(1f),
+                                        color = particleColor,
+                                        radius = particleRadius,
                                         center = Offset(x, y)
                                     )
                                 }
@@ -880,6 +728,198 @@ fun BehanceHabitCard(
                                     contentDescription = "Completed",
                                     tint = colors.onAccent,
                                     modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Contextual Micro-Tray (Focus, Skip, Ride Urge, Undo) ──────
+            if (!localIsDone && !isSkipped && !isWintering && !isReadOnly) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!isNegative) {
+                        // Focus timer button (48dp touch target)
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .formaPressEffect(targetScale = 0.90f) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onStartFocus()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(cardAccent.copy(alpha = 0.10f))
+                                    .border(1.dp, cardAccent.copy(alpha = 0.28f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Timer,
+                                        contentDescription = "Focus Timer",
+                                        tint = cardAccent,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = "Focus",
+                                        style = FormaTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = cardAccent,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        if (isHabit) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            // Skip button (48dp touch target)
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .formaPressEffect(targetScale = 0.90f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSkip()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .height(26.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.surfaceVariant.copy(alpha = 0.6f))
+                                        .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.SkipNext,
+                                            contentDescription = "Skip today",
+                                            tint = colors.textSecondary,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text(
+                                            text = "Skip",
+                                            style = FormaTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.textSecondary,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Negative habit actions: "Ride Urge" and "I slipped"
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .formaPressEffect(targetScale = 0.90f) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onRideUrge()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(cardAccent.copy(alpha = 0.12f))
+                                    .border(1.dp, cardAccent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shield,
+                                        contentDescription = "Ride Urge",
+                                        tint = cardAccent,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Ride Urge",
+                                        style = FormaTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = cardAccent,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { showSlipConfirmation = true }
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "I slipped",
+                                style = FormaTheme.typography.labelSmall,
+                                color = colors.textTertiary,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            } else if (isSkipped && !isReadOnly) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .formaPressEffect(targetScale = 0.90f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onUnskip()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .height(26.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surfaceVariant)
+                                .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Undo,
+                                    contentDescription = "Undo Rest",
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Undo",
+                                    style = FormaTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.accent,
+                                    fontSize = 10.sp
                                 )
                             }
                         }

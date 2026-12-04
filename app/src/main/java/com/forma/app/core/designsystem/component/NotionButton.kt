@@ -1,4 +1,4 @@
-﻿package com.forma.app.core.designsystem.component
+package com.forma.app.core.designsystem.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -92,7 +92,7 @@ fun FormaButton(
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.accentSoft,
-                    contentColor = colors.accent,
+                    contentColor = colors.readableAccent,
                     disabledContainerColor = colors.surfaceVariant,
                     disabledContentColor = colors.textTertiary
                 ),

@@ -102,10 +102,8 @@ fun FormaTheme(
 
     val targetColors = when (paletteFamily) {
         PaletteFamily.MATCHA_OAT -> if (isDark) MatchaDarkColorScheme else MatchaLightColorScheme
-        PaletteFamily.COFFEE_CREAM, PaletteFamily.WALNUT_ESPRESSO -> if (isDark) CoffeeDarkColorScheme else CoffeeLightColorScheme
-        PaletteFamily.MONOCHROME -> if (isDark) MonoDarkColorScheme else MonoLightColorScheme
-        PaletteFamily.TERRACOTTA_SAND -> if (isDark) TerracottaDarkColorScheme else TerracottaLightColorScheme
         PaletteFamily.LAVENDER_MILK -> if (isDark) LavenderDarkColorScheme else LavenderLightColorScheme
+        PaletteFamily.MONOCHROME -> if (isDark) MonoDarkColorScheme else MonoLightColorScheme
     }
 
     // Coordinated 380ms color transition provider (eliminates snapping, white flashes & flicker)

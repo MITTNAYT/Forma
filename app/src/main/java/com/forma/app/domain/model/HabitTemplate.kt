@@ -182,6 +182,7 @@ data class HabitTemplate(
                 durationMinutes = 2,
                 reminderTimeMinutes = 7 * 60 + 30,
                 simpleBenefit = "Rehydrates brain and organs after 8 hours of sleep.",
+                isPro = false,
                 stackedCueText = "Right after stepping out of bed",
                 subtasks = listOf(
                     Subtask(title = "Pour 500ml fresh water", completed = false),
@@ -200,6 +201,7 @@ data class HabitTemplate(
                 durationMinutes = 20,
                 reminderTimeMinutes = 12 * 60 + 30,
                 simpleBenefit = "Boosts cardiovascular flow and lifts daily mood.",
+                isPro = false,
                 stackedCueText = "After finishing lunch",
                 subtasks = listOf(
                     Subtask(title = "Put on comfortable walking shoes", completed = false),
@@ -218,6 +220,7 @@ data class HabitTemplate(
                 durationMinutes = 15,
                 reminderTimeMinutes = 21 * 60,
                 simpleBenefit = "Expands knowledge and calms the nervous system.",
+                isPro = false,
                 stackedCueText = "Before going to sleep",
                 subtasks = listOf(
                     Subtask(title = "Open current book", completed = false),

@@ -122,13 +122,20 @@ fun Modifier.formaPressEffect(
             scaleY = scale
         }
         .then(
-            if (onClick != null || onLongClick != null) {
+            if (onLongClick != null) {
                 Modifier.combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
                     enabled = enabled,
                     onClick = { onClick?.invoke() },
                     onLongClick = onLongClick
+                )
+            } else if (onClick != null) {
+                Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    onClick = { onClick() }
                 )
             } else {
                 Modifier

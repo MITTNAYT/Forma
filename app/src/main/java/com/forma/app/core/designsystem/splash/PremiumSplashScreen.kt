@@ -59,35 +59,33 @@ fun PremiumSplashScreen(
     val taglineAlpha    = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        // Subtle haptic cue as the Bauhaus F settles and ripple radiates
-        delay(980)
+        // Subtle tactile cue as the 3 ascending ribbons snap into place
+        delay(640)
         try {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         } catch (_: Exception) {}
 
-        delay(80)
-
-        // FORMA wordmark rises
-        launch { wordmarkAlpha.animateTo(1f, tween(400, easing = FastOutSlowInEasing)) }
+        // FORMA wordmark rises cleanly with tracking convergence
+        launch { wordmarkAlpha.animateTo(1f, tween(360, easing = FastOutSlowInEasing)) }
         launch {
             wordmarkY.animateTo(
                 targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessLow)
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
             )
         }
         launch {
             tracking.animateTo(
-                targetValue = 6f,
-                animationSpec = tween(600, easing = CubicBezierEasing(0.2f, 0f, 0.2f, 1f))
+                targetValue = 5.5f,
+                animationSpec = tween(480, easing = CubicBezierEasing(0.2f, 0f, 0.2f, 1f))
             )
         }
 
-        // Tagline soft fade
-        delay(350)
-        taglineAlpha.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
+        // Tagline fades in briskly
+        delay(220)
+        taglineAlpha.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
 
-        // Linger, then proceed to app
-        delay(2000)
+        // Hold briefly, then transition smoothly into app
+        delay(1050)
         onAnimationFinished()
     }
 
@@ -105,8 +103,6 @@ fun PremiumSplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-
-            // Sculptural Tactile Concentric Logo Assembly
             FormaEmblem(
                 size = 136.dp,
                 animated = true,
@@ -116,9 +112,8 @@ fun PremiumSplashScreen(
                 pearlColor = colors.onAccent
             )
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(30.dp))
 
-            // FORMA Wordmark & Slogan (Pure Bauhaus Typography — No Lines or Dashes)
             Box(
                 modifier = Modifier
                     .alpha(wordmarkAlpha.value)
@@ -130,7 +125,7 @@ fun PremiumSplashScreen(
                         fontWeight = FontWeight.ExtraBold,
                         color = colors.textPrimary,
                         letterSpacing = tracking.value.sp,
-                        fontSize = 28.sp
+                        fontSize = 27.sp
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -138,22 +133,21 @@ fun PremiumSplashScreen(
                     Text(
                         text = "WHERE INTENTION TAKES FORM",
                         fontWeight = FontWeight.SemiBold,
-                        color = colors.accent,
+                        color = colors.readableAccent,
                         letterSpacing = 2.4.sp,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         modifier = Modifier.alpha(taglineAlpha.value)
                     )
                 }
             }
         }
 
-        // Version micro-label at bottom
         Text(
-            text = "2 . 0",
-            fontWeight = FontWeight.Light,
-            color = colors.textPrimary.copy(alpha = 0.25f),
-            letterSpacing = 4.sp,
-            fontSize = 9.sp,
+            text = "2.0",
+            fontWeight = FontWeight.Medium,
+            color = colors.textPrimary.copy(alpha = 0.28f),
+            letterSpacing = 3.sp,
+            fontSize = 10.sp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 32.dp)

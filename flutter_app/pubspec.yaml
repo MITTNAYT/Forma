@@ -1,0 +1,51 @@
+name: forma_app
+description: Forma Sanctuary — Serene Daily Rituals, Mindful Flow Architecture, and Behavioral Habit Tracking in Flutter.
+publish_to: "none"
+version: 2.0.0+2
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management & Architecture
+  flutter_riverpod: ^2.6.1
+
+  # Navigation
+  go_router: ^14.6.2
+
+  # Local Database (Drift + SQLite)
+  drift: ^2.22.1
+  sqlite3_flutter_libs: ^0.5.28
+  path_provider: ^2.1.5
+  path: ^1.9.0
+  shared_preferences: ^2.3.3
+
+  # Design System & Typography
+  google_fonts: ^6.2.1
+
+  # Security & Biometrics
+  local_auth: ^2.3.0
+
+  # Notifications & Scheduling
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.9.4
+
+  # Utilities
+  uuid: ^4.5.1
+  intl: ^0.19.0
+  share_plus: ^10.1.3
+
+  material_ui: any
+  cupertino_ui: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  drift_dev: ^2.22.1
+  build_runner: ^2.4.13
+
+flutter:
+  uses-material-design: true

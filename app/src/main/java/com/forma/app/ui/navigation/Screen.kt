@@ -1,12 +1,12 @@
-﻿package com.forma.app.ui.navigation
+package com.forma.app.ui.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.ui.graphics.vector.ImageVector
 import java.net.URLEncoder
 
@@ -15,12 +15,12 @@ sealed class Screen(
     val title: String,
     val icon: ImageVector? = null
 ) {
-    object Home : Screen("home", "Home", Icons.Rounded.Home)
-    object Habits : Screen("habits", "Habits", Icons.Rounded.TaskAlt)
-    object Pomodoro : Screen("pomodoro", "Pomodoro", Icons.Rounded.Timer)
+    object Home : Screen("home", "Today", Icons.Rounded.GridView)
+    object Routines : Screen("routines", "Habits", Icons.Rounded.TrackChanges)
+    object Pomodoro : Screen("pomodoro", "Focus", Icons.Rounded.Timer)
     object AddItem : Screen("add_item", "Add", Icons.Rounded.Add)
-    object Analysis : Screen("analysis", "Analysis", Icons.Rounded.BarChart)
-    object Settings : Screen("settings", "Settings", Icons.Rounded.Settings)
+    object Analysis : Screen("analysis", "Stats", Icons.Rounded.BarChart)
+    object Settings : Screen("settings", "Settings", Icons.Rounded.Tune)
 
     // Sub-screens & Modals
     object AddEditTimelineItem : Screen("add_edit_timeline?itemId={itemId}&selectedDate={selectedDate}&isInbox={isInbox}", "Commitment") {
@@ -41,8 +41,11 @@ sealed class Screen(
     }
 
     companion object {
-        // Clean 4 slots: Home -> AddItem (+) -> Analysis -> Settings
+        // Clean 5 slots: Home -> Routines -> AddItem (+) -> Analysis -> Settings
         val bottomNavItems: List<Screen>
-            get() = listOf(Home, AddItem, Analysis, Settings)
+            get() = listOf(Home, Routines, AddItem, Analysis, Settings)
+
+        // Backward-compatibility alias
+        val Habits: Screen get() = Routines
     }
 }

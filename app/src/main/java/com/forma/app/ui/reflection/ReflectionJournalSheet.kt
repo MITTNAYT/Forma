@@ -168,7 +168,7 @@ fun ReflectionJournalSheet(
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = "Complete your Morning Clarity or Evening Wind-down on the Today tab to grow your mindful journal.",
+                            text = "Complete your Evening Wind-down on the Today tab to grow your mindful journal.",
                             style = FormaTheme.typography.bodySmall,
                             color = colors.textSecondary,
                             fontSize = 12.5.sp,
@@ -278,7 +278,7 @@ private fun ReflectionCard(
             if (reflection.keystoneIntentions.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "MORNING CLARITY INTENTIONS",
+                    text = "DAILY INTENTIONS",
                     style = FormaTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.textTertiary,
@@ -311,75 +311,7 @@ private fun ReflectionCard(
                 }
             }
 
-            // Evening Gratitude Section
-            if (!reflection.gratitudeNote.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "EVENING GRATITUDE & REST",
-                    style = FormaTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textTertiary,
-                    letterSpacing = 1.sp,
-                    fontSize = 10.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.5f))
-                        .padding(12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Icon(
-                            imageVector = Icons.Rounded.Favorite,
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = reflection.gratitudeNote,
-                            style = FormaTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            fontSize = 12.5.sp,
-                            lineHeight = 17.sp
-                        )
-                    }
-                }
-            }
-
-            // Mindfulness Rating Bar
-            if (reflection.mindfulnessScore > 0) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Mindfulness Presence",
-                        style = FormaTheme.typography.bodySmall,
-                        color = colors.textTertiary,
-                        fontSize = 11.5.sp
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (i in 1..5) {
-                            val isLit = i <= reflection.mindfulnessScore
-                            Icon(
-                                imageVector = Icons.Rounded.Spa,
-                                contentDescription = null,
-                                tint = if (isLit) colors.accent else colors.surfaceVariant,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
+            // Mindfulness Gratitude & Rating removed
+        }
     }
-}
-
 }

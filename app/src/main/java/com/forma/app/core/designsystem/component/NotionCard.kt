@@ -1,4 +1,4 @@
-﻿package com.forma.app.core.designsystem.component
+package com.forma.app.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -30,7 +30,12 @@ fun FormaCard(
         ),
         shape = shape,
         color = backgroundColor,
-        border = BorderStroke(borderWidth, borderColor),
+        border = BorderStroke(
+            if (FormaTheme.colors.isDark) 0.9.dp else borderWidth,
+            if (FormaTheme.colors.isDark && borderColor == FormaTheme.colors.border) {
+                FormaTheme.colors.border.copy(alpha = 0.92f)
+            } else borderColor
+        ),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {

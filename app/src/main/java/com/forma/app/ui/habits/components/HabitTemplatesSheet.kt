@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Spa
@@ -86,7 +87,7 @@ enum class TemplateMode {
 fun HabitTemplatesSheet(
     onAddHabit: (Habit) -> Unit,
     onDismiss: () -> Unit,
-    isPro: Boolean = true,
+    isPro: Boolean = false,
     onOpenPaywall: (() -> Unit)? = null
 ) {
     val colors = FormaTheme.colors
@@ -566,6 +567,8 @@ fun HabitTemplatesSheet(
                             template = template,
                             accentColor = cardAccent,
                             isAdded = isAdded,
+                            isProUser = isPro,
+                            onOpenPaywall = onOpenPaywall,
                             onAdd = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 addedTemplateIds[template.id] = true
@@ -629,9 +632,13 @@ private fun TemplateCard(
     template: HabitTemplate,
     accentColor: Color,
     isAdded: Boolean,
+    isProUser: Boolean,
+    onOpenPaywall: (() -> Unit)?,
     onAdd: () -> Unit
 ) {
     val colors = FormaTheme.colors
+    val isLocked = template.isPro && !isProUser
+    val goldPro = Color(0xFFD4AF37)
 
     Box(
         modifier = Modifier
@@ -639,8 +646,12 @@ private fun TemplateCard(
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
             .border(
-                width = if (isAdded) 1.5.dp else 1.dp,
-                color = if (isAdded) accentColor.copy(alpha = 0.65f) else colors.border.copy(alpha = 0.55f),
+                width = if (isAdded || isLocked) 1.5.dp else 1.dp,
+                color = when {
+                    isAdded -> accentColor.copy(alpha = 0.65f)
+                    isLocked -> goldPro.copy(alpha = 0.45f)
+                    else -> colors.border.copy(alpha = 0.55f)
+                },
                 shape = RoundedCornerShape(20.dp)
             )
             .padding(16.dp)
@@ -661,14 +672,14 @@ private fun TemplateCard(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(accentColor.copy(alpha = 0.14f))
-                            .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
+                            .background(if (isLocked) goldPro.copy(alpha = 0.12f) else accentColor.copy(alpha = 0.14f))
+                            .border(1.dp, if (isLocked) goldPro.copy(alpha = 0.35f) else accentColor.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         FormaIcon(
                             iconKey = template.icon,
                             contentDescription = template.title,
-                            tint = accentColor,
+                            tint = if (isLocked) goldPro else accentColor,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -676,18 +687,41 @@ private fun TemplateCard(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = template.title,
-                            style = FormaTheme.typography.titleMedium.copy(
-                                platformStyle = PlatformTextStyle(includeFontPadding = false)
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary,
-                            fontSize = 15.sp,
-                            lineHeight = 19.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = template.title,
+                                style = FormaTheme.typography.titleMedium.copy(
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary,
+                                fontSize = 15.sp,
+                                lineHeight = 19.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (template.isPro) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(goldPro.copy(alpha = 0.18f))
+                                        .border(0.5.dp, goldPro.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "PRO",
+                                        style = FormaTheme.typography.labelSmall.copy(
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                        ),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = goldPro,
+                                        fontSize = 8.5.sp
+                                    )
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (template.isNegative) {
@@ -741,18 +775,34 @@ private fun TemplateCard(
                 Spacer(modifier = Modifier.width(10.dp))
 
                 // Tactile Action Button (touch target >= 48dp)
-                val buttonContentColor = if (isAdded) {
-                    if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
-                } else accentColor
+                val buttonContentColor = when {
+                    isLocked -> goldPro
+                    isAdded -> if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                    else -> accentColor
+                }
 
                 Box(
                     modifier = Modifier
                         .height(36.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isAdded) accentColor else accentColor.copy(alpha = 0.14f))
-                        .border(1.dp, accentColor, RoundedCornerShape(12.dp))
+                        .background(
+                            when {
+                                isLocked -> goldPro.copy(alpha = 0.14f)
+                                isAdded -> accentColor
+                                else -> accentColor.copy(alpha = 0.14f)
+                            }
+                        )
+                        .border(
+                            1.dp,
+                            if (isLocked) goldPro.copy(alpha = 0.7f) else accentColor,
+                            RoundedCornerShape(12.dp)
+                        )
                         .formaPressEffect(targetScale = 0.92f) {
-                            if (!isAdded) onAdd()
+                            if (isLocked) {
+                                onOpenPaywall?.invoke()
+                            } else if (!isAdded) {
+                                onAdd()
+                            }
                         }
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center
@@ -763,6 +813,7 @@ private fun TemplateCard(
                     ) {
                         Icon(
                             imageVector = when {
+                                isLocked -> Icons.Rounded.Lock
                                 isAdded -> Icons.Rounded.Check
                                 template.isNegative -> Icons.Rounded.Shield
                                 else -> Icons.Rounded.Add
@@ -773,6 +824,7 @@ private fun TemplateCard(
                         )
                         Text(
                             text = when {
+                                isLocked -> "Unlock"
                                 isAdded && template.isNegative -> "Protected"
                                 isAdded -> "Added"
                                 template.isNegative -> "Protect"

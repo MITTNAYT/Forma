@@ -7,6 +7,7 @@ import com.forma.app.domain.model.Habit
 import com.forma.app.core.backup.DataExportManager
 import com.forma.app.core.notification.NotificationHelper
 import com.forma.app.core.util.BackupManager
+import com.forma.app.core.util.DynamicAppIconManager
 import com.forma.app.domain.repository.BillingRepository
 import com.forma.app.domain.repository.DailyReflectionRepository
 import com.forma.app.domain.repository.DarkModeOption
@@ -42,7 +43,8 @@ class SettingsViewModel @Inject constructor(
     private val dailyReflectionRepository: DailyReflectionRepository,
     private val focusTrackerRepository: FocusTrackerRepository,
     private val habitRepository: HabitRepository,
-    private val biometricLockManager: BiometricLockManager
+    private val biometricLockManager: BiometricLockManager,
+    private val dynamicAppIconManager: DynamicAppIconManager
 ) : ViewModel() {
 
     val userName: StateFlow<String> = preferencesRepository.userName
@@ -289,6 +291,7 @@ class SettingsViewModel @Inject constructor(
     fun setPaletteFamily(family: PaletteFamily) {
         viewModelScope.launch {
             preferencesRepository.setPaletteFamily(family)
+            dynamicAppIconManager.scheduleThemeIcon(family)
         }
     }
 

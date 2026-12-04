@@ -35,6 +35,9 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var biometricLockManager: BiometricLockManager
 
+    @Inject
+    lateinit var dynamicAppIconManager: com.forma.app.core.util.DynamicAppIconManager
+
     private var backgroundTimestamp: Long = 0L
     private val isAppUnlocked = mutableStateOf(false)
     private var isLockEnabledCache: Boolean = false
@@ -120,6 +123,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        dynamicAppIconManager.flushPendingThemeIcon()
         if (isLockEnabledCache) {
             backgroundTimestamp = System.currentTimeMillis()
         }

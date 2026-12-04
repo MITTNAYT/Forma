@@ -29,29 +29,29 @@ fun StreakBadge(
 
     Row(
         modifier = modifier
-            .clip(FormaTheme.shapes.extraSmall)
-            .background(if (streakCount > 0) colors.textPrimary else colors.surfaceVariant)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(if (streakCount > 0) colors.accentSoft else colors.surfaceVariant)
             .border(
-                1.dp,
-                if (streakCount > 0) colors.textPrimary else colors.border,
-                FormaTheme.shapes.extraSmall
+                0.8.dp,
+                if (streakCount > 0) colors.accent.copy(alpha = 0.55f) else colors.border.copy(alpha = 0.6f),
+                androidx.compose.foundation.shape.CircleShape
             )
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (showFireIcon && streakCount > 0) {
             Icon(
                 imageVector = Icons.Rounded.LocalFireDepartment,
                 contentDescription = null,
-                tint = if (streakCount > 0) com.forma.app.core.designsystem.ObsidianBlackBg else colors.textPrimary,
-                modifier = Modifier.size(13.dp)
+                tint = colors.readableAccent,
+                modifier = Modifier.size(12.dp)
             )
             Spacer(modifier = Modifier.width(3.dp))
         }
         Text(
-            text = "$streakCount",
+            text = "${streakCount}d",
             style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-            color = if (streakCount > 0) com.forma.app.core.designsystem.ObsidianBlackBg else colors.textSecondary
+            color = if (streakCount > 0) colors.readableAccent else colors.textSecondary
         )
     }
 }

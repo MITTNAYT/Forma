@@ -84,6 +84,9 @@ fun TaskFields(
     val colors = FormaTheme.colors
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
+    val labelTint = remember(accentColor, colors.isDark) {
+        if (!colors.isDark && accentColor.luminance() > 0.42f) Color(0xFF527038) else accentColor
+    }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
@@ -109,7 +112,7 @@ fun TaskFields(
                     text = "SCHEDULE DATE",
                     style = FormaTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = accentColor,
+                    color = labelTint,
                     letterSpacing = 1.2.sp,
                     fontSize = 10.5.sp
                 )
@@ -125,7 +128,7 @@ fun TaskFields(
                         Icon(
                             imageVector = Icons.Rounded.CalendarMonth,
                             contentDescription = null,
-                            tint = accentColor,
+                            tint = labelTint,
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -196,7 +199,7 @@ fun TaskFields(
                         label = "dur_bg"
                     )
                     val durText = if (isSelected) {
-                        if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                        if (accentColor.luminance() > 0.42f) Color(0xFF1A2416) else Color.White
                     } else colors.textSecondary
 
                     Box(
@@ -238,7 +241,7 @@ fun TaskFields(
                 text = "SUBTASKS & STEPS",
                 style = FormaTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = accentColor,
+                color = labelTint,
                 letterSpacing = 1.2.sp,
                 fontSize = 10.5.sp
             )
@@ -356,40 +359,32 @@ fun TaskFields(
 
     if (showStartTimePicker) {
         val parsed = try { LocalTime.parse(startTime) } catch (_: Exception) { LocalTime.of(9, 15) }
-        val timePickerState = rememberTimePickerState(initialHour = parsed.hour, initialMinute = parsed.minute, is24Hour = true)
-        DatePickerDialog(
-            onDismissRequest = { showStartTimePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    onStartTimeChange(String.format(java.util.Locale.getDefault(), "%02d:%02d", timePickerState.hour, timePickerState.minute))
-                    showStartTimePicker = false
-                }) {
-                    Text("Done", color = accentColor)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showStartTimePicker = false }) { Text("Cancel", color = colors.textSecondary) } }
-        ) {
-            Box(modifier = Modifier.padding(16.dp), contentAlignment = Alignment.Center) { TimeInput(state = timePickerState) }
-        }
+        FormaTimePickerDialog(
+            initialHour = parsed.hour,
+            initialMinute = parsed.minute,
+            accentColor = accentColor,
+            title = "Start Time",
+            onDismiss = { showStartTimePicker = false },
+            onConfirm = { h, m ->
+                onStartTimeChange(String.format(java.util.Locale.getDefault(), "%02d:%02d", h, m))
+                showStartTimePicker = false
+            }
+        )
     }
 
     if (showEndTimePicker) {
         val parsed = try { LocalTime.parse(endTime) } catch (_: Exception) { LocalTime.of(9, 45) }
-        val timePickerState = rememberTimePickerState(initialHour = parsed.hour, initialMinute = parsed.minute, is24Hour = true)
-        DatePickerDialog(
-            onDismissRequest = { showEndTimePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    onEndTimeChange(String.format(java.util.Locale.getDefault(), "%02d:%02d", timePickerState.hour, timePickerState.minute))
-                    showEndTimePicker = false
-                }) {
-                    Text("Done", color = accentColor)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showEndTimePicker = false }) { Text("Cancel", color = colors.textSecondary) } }
-        ) {
-            Box(modifier = Modifier.padding(16.dp), contentAlignment = Alignment.Center) { TimeInput(state = timePickerState) }
-        }
+        FormaTimePickerDialog(
+            initialHour = parsed.hour,
+            initialMinute = parsed.minute,
+            accentColor = accentColor,
+            title = "End Time",
+            onDismiss = { showEndTimePicker = false },
+            onConfirm = { h, m ->
+                onEndTimeChange(String.format(java.util.Locale.getDefault(), "%02d:%02d", h, m))
+                showEndTimePicker = false
+            }
+        )
     }
 }
 

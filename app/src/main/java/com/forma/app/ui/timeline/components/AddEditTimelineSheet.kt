@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -109,7 +111,7 @@ fun AddEditTimelineSheet(
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
 
     // Dynamic accent color: for Break habits, use the calm palette muted tone colors.accentMuted;
-    // for Build habits, use user-chosen color or colors.accent.
+    // for Build habits, use user-chosen color or colors.accent (#A8C686).
     val customPickedColor = if (!uiState.colorTag.isNullOrBlank()) {
         try {
             Color(android.graphics.Color.parseColor(uiState.colorTag))
@@ -129,6 +131,12 @@ fun AddEditTimelineSheet(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "sheet_accent"
     )
+    val inkAccent = remember(animatedAccent, colors.isDark) {
+        if (!colors.isDark && animatedAccent.luminance() > 0.42f) Color(0xFF527038) else animatedAccent
+    }
+    val onAccentInk = remember(animatedAccent) {
+        if (animatedAccent.luminance() > 0.42f) Color(0xFF1A2416) else Color.White
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
@@ -159,10 +167,6 @@ fun AddEditTimelineSheet(
         Pair("Stop Nail Biting", "nail")
     )
 
-    val replacementHabitName = remember(uiState.replacementHabitId, uiState.availableHabits) {
-        uiState.availableHabits.find { it.id == uiState.replacementHabitId }?.name
-    }
-
     val taskSuggestions = listOf(
         Pair("Deep Work Block", "code"),
         Pair("Inbox Zero Sprint", "mail"),
@@ -172,36 +176,63 @@ fun AddEditTimelineSheet(
         Pair("Study Session", "book")
     )
 
+    val liveCadencePreview = remember(
+        uiState.creationType,
+        uiState.isNegative,
+        uiState.startTime,
+        uiState.endTime,
+        uiState.repeatDays,
+        uiState.hasReminder,
+        uiState.reminderHour,
+        uiState.reminderMinute,
+        uiState.timeOfDay
+    ) {
+        when {
+            uiState.creationType == CreationType.TASK ->
+                "Today · ${uiState.startTime} – ${uiState.endTime}"
+            uiState.isNegative -> "Continuous clean streak"
+            else -> {
+                val freq = when {
+                    uiState.repeatDays.size == 7 || uiState.repeatDays.isEmpty() -> "Every day"
+                    uiState.repeatDays.size == 5 && uiState.repeatDays.containsAll(listOf(1, 2, 3, 4, 5)) -> "Weekdays"
+                    else -> "${uiState.repeatDays.size}×/week"
+                }
+                if (uiState.hasReminder) {
+                    val timeStr = String.format(java.util.Locale.getDefault(), "%02d:%02d", uiState.reminderHour, uiState.reminderMinute)
+                    "$freq · ${uiState.timeOfDay.displayName} · $timeStr"
+                } else {
+                    "$freq · ${uiState.timeOfDay.displayName}"
+                }
+            }
+        }
+    }
+
     FormaBottomSheet(
         onDismissRequest = onDismiss,
         title = if (uiState.isEditMode) {
             when {
                 uiState.creationType == CreationType.TASK -> "Edit Task"
                 uiState.isNegative -> "Edit Clean Streak"
-                else -> "Edit Ritual"
+                else -> "Edit Habit"
             }
         } else {
             when {
                 uiState.creationType == CreationType.TASK -> "New Task"
-                uiState.isNegative -> "Break Bad Habit"
-                else -> "New Ritual"
+                uiState.isNegative -> "Break Habit"
+                else -> "New Habit"
             }
         },
-        subtitle = when {
-            uiState.creationType == CreationType.TASK -> "Focused single-day block & checklist"
-            uiState.isNegative -> "Clean streak tracking & urge deflection"
-            else -> "Daily rhythm & mindful consistency"
-        },
+        subtitle = liveCadencePreview,
         trailingAction = null
     ) {
-        // 1. Three-option segmented choice: "Build" / "Break" / "Task" with animated sliding indicator
+        // 1. Sleek Frosted Type Switcher: Build / Break / Task
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(colors.surfaceVariant.copy(alpha = 0.55f))
-                .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                .clip(CircleShape)
+                .background(colors.surfaceVariant.copy(alpha = 0.7f))
+                .border(0.75.dp, colors.border.copy(alpha = 0.45f), CircleShape)
                 .padding(3.dp)
         ) {
             val segmentWidth = maxWidth / 3
@@ -216,119 +247,60 @@ fun AddEditTimelineSheet(
                 label = "indicator_offset"
             )
 
-            // Animated sliding indicator pill
             Box(
                 modifier = Modifier
                     .offset(x = indicatorOffset)
                     .width(segmentWidth)
                     .height(38.dp)
-                    .clip(RoundedCornerShape(19.dp))
+                    .clip(CircleShape)
                     .background(animatedAccent)
             )
 
             Row(modifier = Modifier.fillMaxSize()) {
-                // Build tab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(19.dp))
-                        .formaPressEffect(targetScale = 0.96f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.setCreationType(CreationType.HABIT)
-                            viewModel.setIsNegative(false)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val isSelected = selectedIndex == 0
-                    val contentColor = if (isSelected) {
-                        if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
-                    } else colors.textSecondary
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Spa,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Build",
-                            style = FormaTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                // Break tab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(19.dp))
-                        .formaPressEffect(targetScale = 0.96f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.setCreationType(CreationType.HABIT)
-                            viewModel.setIsNegative(true)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val isSelected = selectedIndex == 1
-                    val contentColor = if (isSelected) {
-                        if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
-                    } else colors.textSecondary
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Shield,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Break",
-                            style = FormaTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                // Task tab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(19.dp))
-                        .formaPressEffect(targetScale = 0.96f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.setCreationType(CreationType.TASK)
-                            viewModel.setIsNegative(false)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val isSelected = selectedIndex == 2
-                    val contentColor = if (isSelected) {
-                        if (animatedAccent.luminance() > 0.55f) Color(0xFF111111) else Color.White
-                    } else colors.textSecondary
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Task",
-                            style = FormaTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor,
-                            fontSize = 12.sp
-                        )
+                listOf(
+                    Triple(0, "Build", Icons.Rounded.Spa),
+                    Triple(1, "Break", Icons.Rounded.Shield),
+                    Triple(2, "Task", Icons.Rounded.CheckCircle)
+                ).forEach { (idx, label, icon) ->
+                    val isSelected = selectedIndex == idx
+                    val contentColor = if (isSelected) onAccentInk else colors.textSecondary
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                            .clip(CircleShape)
+                            .formaPressEffect(targetScale = 0.96f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                when (idx) {
+                                    0 -> {
+                                        viewModel.setCreationType(CreationType.HABIT)
+                                        viewModel.setIsNegative(false)
+                                    }
+                                    1 -> {
+                                        viewModel.setCreationType(CreationType.HABIT)
+                                        viewModel.setIsNegative(true)
+                                    }
+                                    else -> {
+                                        viewModel.setCreationType(CreationType.TASK)
+                                        viewModel.setIsNegative(false)
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(imageVector = icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(15.dp))
+                            Text(
+                                text = label,
+                                style = FormaTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = contentColor,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
             }
@@ -336,217 +308,232 @@ fun AddEditTimelineSheet(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // 2. Live Habit / Task Card Preview
-        HabitPreviewCard(
-            title = uiState.title,
-            icon = uiState.icon,
-            accentColor = animatedAccent,
-            isNegative = uiState.isNegative,
-            isTask = uiState.creationType == CreationType.TASK,
-            startTime = if (uiState.creationType == CreationType.TASK) uiState.startTime else null,
-            endTime = if (uiState.creationType == CreationType.TASK) uiState.endTime else null,
-            repeatDays = uiState.repeatDays,
-            hasReminder = uiState.hasReminder,
-            reminderHour = uiState.reminderHour,
-            reminderMinute = uiState.reminderMinute,
-            quitTimestamp = uiState.quitTimestamp,
-            triggerNotes = uiState.triggerNotes,
-            replacementHabitName = replacementHabitName
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // 3. Name, Icon & Color Card
+        // 2. Unified Mosaik Hero Composer Card (Icon Squircle + Title + Palette Dots)
         var isTitleFocused by remember { mutableStateOf(false) }
         val cardBorderColor by animateColorAsState(
-            targetValue = if (isTitleFocused) animatedAccent.copy(alpha = 0.7f) else colors.border.copy(alpha = 0.55f),
+            targetValue = if (isTitleFocused) animatedAccent.copy(alpha = 0.85f) else colors.border.copy(alpha = 0.55f),
             label = "card_border"
         )
-        val cardBorderWidth by animateDpAsState(
-            targetValue = if (isTitleFocused) 1.5.dp else 1.dp,
-            label = "card_border_w"
-        )
 
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(colors.surface)
-                .border(cardBorderWidth, cardBorderColor, RoundedCornerShape(22.dp))
-                .padding(16.dp)
+                .border(if (isTitleFocused) 1.5.dp else 0.75.dp, cardBorderColor, RoundedCornerShape(24.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Interactive Frosted Sea-Glass Emblem Badge with subtle edit pip
+                Box(
+                    modifier = Modifier
+                        .size(62.dp)
+                        .formaPressEffect(targetScale = 0.92f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showIconPicker = true
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Icon selector squircle (touch target >= 48dp)
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(animatedAccent.copy(alpha = 0.16f))
-                            .border(1.5.dp, animatedAccent.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                            .formaPressEffect(targetScale = 0.92f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                showIconPicker = true
-                            },
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(
+                                        animatedAccent.copy(alpha = 0.28f),
+                                        animatedAccent.copy(alpha = 0.14f)
+                                    )
+                                )
+                            )
+                            .border(1.1.dp, animatedAccent.copy(alpha = 0.5f), RoundedCornerShape(18.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         FormaIcon(
                             iconKey = uiState.icon,
                             contentDescription = "Select Icon",
-                            tint = animatedAccent,
-                            modifier = Modifier.size(26.dp)
+                            tint = inkAccent,
+                            modifier = Modifier.size(27.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    // Title Input Field Box (52dp height matching icon selector)
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surfaceVariant.copy(alpha = 0.45f))
-                            .border(
-                                1.dp,
-                                if (isTitleFocused) animatedAccent.copy(alpha = 0.6f) else colors.border.copy(alpha = 0.35f),
-                                RoundedCornerShape(16.dp)
-                            )
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .align(Alignment.BottomEnd)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(animatedAccent)
+                            .border(1.5.dp, colors.surface, CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
-                        BasicTextField(
-                            value = uiState.title,
-                            onValueChange = { viewModel.setTitle(it) },
-                            singleLine = true,
-                            cursorBrush = SolidColor(animatedAccent),
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Sentences,
-                                keyboardType = KeyboardType.Text,
-                                imeAction = ImeAction.Next
-                            ),
-                            textStyle = FormaTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                color = colors.textPrimary,
-                                lineHeight = 20.sp
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .onFocusChanged { isTitleFocused = it.isFocused },
-                            decorationBox = { innerTextField ->
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    if (uiState.title.isEmpty()) {
-                                        Text(
-                                            text = if (uiState.isNegative) "e.g. Zero Sugar, Quit Vaping..." else "Name your daily habit...",
-                                            style = FormaTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Normal,
-                                                fontSize = 15.sp,
-                                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                                lineHeight = 20.sp
-                                            ),
-                                            color = colors.textTertiary
-                                        )
-                                    }
-                                    innerTextField()
-                                }
-                            }
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = onAccentInk,
+                            modifier = Modifier.size(10.dp)
                         )
-
-                        AnimatedVisibility(
-                            visible = uiState.title.isNotBlank(),
-                            enter = fadeIn(),
-                            exit = fadeOut()
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    viewModel.setTitle("")
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear text",
-                                    tint = colors.textTertiary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.width(14.dp))
 
-                // Color Swatches
-                Text(
-                    text = "COLOR ACCENT",
-                    style = FormaTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = animatedAccent,
-                    letterSpacing = 1.sp,
-                    fontSize = 10.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val isThemePicked = uiState.colorTag.isNullOrBlank()
-                    Box(
+                Column(modifier = Modifier.weight(1f)) {
+                    BasicTextField(
+                        value = uiState.title,
+                        onValueChange = { viewModel.setTitle(it) },
+                        singleLine = true,
+                        cursorBrush = SolidColor(inkAccent),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Next
+                        ),
+                        textStyle = FormaTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            color = colors.textPrimary,
+                            lineHeight = 22.sp
+                        ),
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(if (uiState.isNegative) colors.accentMuted else colors.accent)
-                            .border(
-                                width = if (isThemePicked) 2.5.dp else 1.dp,
-                                color = if (isThemePicked) colors.textPrimary else colors.accent.copy(alpha = 0.4f),
-                                shape = CircleShape
-                            )
-                            .formaPressEffect(targetScale = 0.88f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.setColorTag(null)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isThemePicked) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = "Theme Accent",
-                                tint = colors.onAccent,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-
-                    ZenColorPalette.forEach { swatch ->
-                        ColorSwatchBubble(
-                            hex = swatch.first,
-                            name = swatch.second,
-                            isSelected = swatch.first.equals(uiState.colorTag, ignoreCase = true),
-                            onSelect = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.setColorTag(swatch.first)
+                            .fillMaxWidth()
+                            .onFocusChanged { isTitleFocused = it.isFocused },
+                        decorationBox = { innerTextField ->
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                if (uiState.title.isEmpty()) {
+                                    Text(
+                                        text = when {
+                                            uiState.creationType == CreationType.TASK -> "Name your task..."
+                                            uiState.isNegative -> "Habit to release..."
+                                            else -> "Name your habit..."
+                                        },
+                                        style = FormaTheme.typography.titleLarge.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 18.sp,
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                            lineHeight = 22.sp
+                                        ),
+                                        color = colors.textTertiary
+                                    )
+                                }
+                                innerTextField()
                             }
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = "Tap emblem to customize",
+                        color = colors.textTertiary,
+                        fontSize = 11.sp
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = uiState.title.isNotBlank(),
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.setTitle("")
+                        },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear",
+                            tint = colors.textTertiary,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
+                }
+            }
+
+            // Hairline separator + Evenly Balanced Curated Swatches + Studio Trigger (Zero Clipped Edge Dots)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.6.dp)
+                    .background(colors.border.copy(alpha = 0.35f))
+            )
+
+            val curatedToneIndices = listOf(0, 6, 7, 12, 15, 17)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val isThemePicked = uiState.colorTag.isNullOrBlank()
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(if (uiState.isNegative) colors.accentMuted else colors.accent)
+                        .border(
+                            width = if (isThemePicked) 2.dp else 0.75.dp,
+                            color = if (isThemePicked) colors.textPrimary else colors.border,
+                            shape = CircleShape
+                        )
+                        .formaPressEffect(targetScale = 0.88f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.setColorTag(null)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isThemePicked) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = "Theme Accent",
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+
+                curatedToneIndices.mapNotNull { ZenColorPalette.getOrNull(it) }.forEach { swatch ->
+                    ColorSwatchBubble(
+                        hex = swatch.first,
+                        name = swatch.second,
+                        isSelected = swatch.first.equals(uiState.colorTag, ignoreCase = true),
+                        onSelect = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.setColorTag(swatch.first)
+                        }
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.surfaceVariant.copy(alpha = 0.8f))
+                        .border(0.75.dp, colors.border.copy(alpha = 0.55f), CircleShape)
+                        .formaPressEffect(targetScale = 0.92f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showIconPicker = true
+                        }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "More",
+                        color = colors.textSecondary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.5.sp
+                    )
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Quick Suggestions Horizontal Row
+        // 3. Compact Quick Ideas Strip
         val activeSuggestions = when {
             uiState.creationType == CreationType.TASK -> taskSuggestions
             uiState.isNegative -> breakSuggestions
@@ -562,7 +549,7 @@ fun AddEditTimelineSheet(
                 SuggestionChipBubble(
                     title = suggestion.first,
                     icon = suggestion.second,
-                    tintColor = animatedAccent,
+                    tintColor = inkAccent,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         viewModel.setTitle(suggestion.first)
@@ -654,7 +641,7 @@ fun AddEditTimelineSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Delete ritual",
+                        contentDescription = "Delete",
                         tint = colors.textTertiary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -674,9 +661,9 @@ fun AddEditTimelineSheet(
                 } else if (uiState.creationType == CreationType.TASK) {
                     "Create Task"
                 } else if (uiState.isNegative) {
-                    "Begin Clean Streak"
+                    "Begin Clean"
                 } else {
-                    "Commit Ritual"
+                    "Add Habit"
                 },
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -691,7 +678,6 @@ fun AddEditTimelineSheet(
         Spacer(modifier = Modifier.height(24.dp))
     }
 
-    // Delete Confirmation Dialog
     if (showDeleteConfirmDialog) {
         val destructiveColor = Color(0xFFB84A39)
         AlertDialog(
@@ -702,7 +688,7 @@ fun AddEditTimelineSheet(
                     text = when {
                         uiState.creationType == CreationType.TASK -> "Delete Task?"
                         uiState.isNegative -> "Delete Clean Streak?"
-                        else -> "Delete Ritual?"
+                        else -> "Delete Habit?"
                     },
                     style = FormaTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -711,7 +697,7 @@ fun AddEditTimelineSheet(
             },
             text = {
                 Text(
-                    text = "Are you sure you want to remove '${uiState.title}'? This will delete associated history and reminders from your sanctuary.",
+                    text = "Are you sure you want to remove '${uiState.title}'? This deletes associated history and reminders.",
                     style = FormaTheme.typography.bodyMedium,
                     color = colors.textSecondary
                 )
@@ -742,7 +728,6 @@ fun AddEditTimelineSheet(
         )
     }
 
-    // Icon & Color Picker Dialog
     if (showIconPicker) {
         IconPickerDialog(
             selectedIcon = uiState.icon,

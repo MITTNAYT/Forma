@@ -1,5 +1,7 @@
 package com.forma.app.ui.today.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,21 +21,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Sensors
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -78,15 +71,15 @@ fun HabitTaskDetailBottomSheet(
     onEdit: () -> Unit,
     onStartFocus: () -> Unit,
     onToggleSubtask: (subtaskId: String) -> Unit = {},
-    onTogglePause: () -> Unit = {},
-    onSkipHabit: () -> Unit = {},
     onRideUrge: () -> Unit = {},
     onResetCleanStreak: () -> Unit = {},
-    isReadOnly: Boolean = false
+    isReadOnly: Boolean = false,
+    history28: List<Boolean> = emptyList(),
+    isArchived: Boolean = false,
+    onArchiveToggle: (() -> Unit)? = null
 ) {
     val colors = FormaTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -94,10 +87,10 @@ fun HabitTaskDetailBottomSheet(
         is TodayScheduleItem.HabitItem -> {
             val habit = item.habit
             val defaultTime = when (habit.timeOfDay) {
-                com.forma.app.domain.model.TimeOfDay.MORNING -> "Morning • 7:00 AM"
-                com.forma.app.domain.model.TimeOfDay.AFTERNOON -> "Afternoon • 1:00 PM"
-                com.forma.app.domain.model.TimeOfDay.EVENING -> "Evening • 6:00 PM"
-                com.forma.app.domain.model.TimeOfDay.ANYTIME -> "Anytime today"
+                com.forma.app.domain.model.TimeOfDay.MORNING -> "Morning · 7:00 AM"
+                com.forma.app.domain.model.TimeOfDay.AFTERNOON -> "Afternoon · 1:00 PM"
+                com.forma.app.domain.model.TimeOfDay.EVENING -> "Evening · 6:00 PM"
+                com.forma.app.domain.model.TimeOfDay.ANYTIME -> "Anytime"
             }
             val timeFormatted = habit.reminderTimeMinutes?.let { minutes ->
                 val h = minutes / 60
@@ -109,17 +102,19 @@ fun HabitTaskDetailBottomSheet(
 
             val daysMap = mapOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun")
             val repeatStr = if (habit.isNegative) {
-                "Continuous Clean Tracking"
-            } else if (habit.repeatDays.size == 7) {
-                "Every Day (7x / week)"
+                "Clean streak"
+            } else if (habit.repeatDays.size == 7 || habit.repeatDays.isEmpty()) {
+                "Every day"
             } else {
-                "${habit.repeatDays.size}x / week (${habit.repeatDays.sorted().mapNotNull { daysMap[it] }.joinToString(", ")})"
+                habit.repeatDays.sorted().mapNotNull { daysMap[it] }.joinToString(" · ")
             }
 
             val subtitleFormatted = if (habit.isNegative) {
-                if (habit.cleanDaysCount > 0) "${habit.cleanDaysCount} Days Clean • ${habit.urgesDeflected} Urges Deflected"
-                else "${habit.cleanHoursCount} Hours Clean • Fresh Start"
-            } else timeFormatted
+                if (habit.cleanDaysCount > 0) "${habit.cleanDaysCount}d clean · ${habit.urgesDeflected} deflected"
+                else "${habit.cleanHoursCount}h clean · Fresh start"
+            } else {
+                "$repeatStr · $timeFormatted"
+            }
 
             HabitTaskDetails(
                 title = habit.name,
@@ -130,8 +125,6 @@ fun HabitTaskDetailBottomSheet(
                 subtasks = habit.subtasks,
                 notes = habit.stackedCueText ?: "",
                 streakCount = if (habit.isNegative) habit.cleanDaysCount else item.currentStreak,
-                isWintering = habit.isWintering,
-                canPause = true,
                 isHabit = true,
                 isSkipped = item.isSkippedToday,
                 isNegative = habit.isNegative,
@@ -146,24 +139,22 @@ fun HabitTaskDetailBottomSheet(
 
             val daysMap = mapOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun")
             val repeatStr = if (!task.isRecurring) {
-                "Single Intention"
+                "Single block"
             } else if (task.repeatDays.size == 7) {
-                "Every Day (7x / week)"
+                "Every day"
             } else {
-                "${task.repeatDays.size}x / week (${task.repeatDays.sorted().mapNotNull { daysMap[it] }.joinToString(", ")})"
+                task.repeatDays.sorted().mapNotNull { daysMap[it] }.joinToString(" · ")
             }
 
             HabitTaskDetails(
                 title = task.title,
                 iconKey = task.icon,
-                subtitle = timing,
+                subtitle = "$timing · $repeatStr",
                 isDone = task.completed,
                 repeatLabel = repeatStr,
                 subtasks = task.subtasks,
                 notes = task.notes,
                 streakCount = 0,
-                isWintering = false,
-                canPause = false,
                 isHabit = false,
                 isSkipped = false
             )
@@ -173,23 +164,21 @@ fun HabitTaskDetailBottomSheet(
     val title = details.title
     val iconKey = details.iconKey
     val subtitle = details.subtitle
-    val repeatLabel = details.repeatLabel
     val notes = details.notes
     val streakCount = details.streakCount
 
-    // ── Zero Latency Optimistic In-Memory State ──────────────────────────
     var localIsDone by remember(details.isDone) { mutableStateOf(details.isDone) }
     var localSubtasks by remember(details.subtasks) { mutableStateOf(details.subtasks) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.surface,
+        containerColor = colors.background,
         dragHandle = {
             Box(
                 modifier = Modifier
                     .padding(vertical = 12.dp)
-                    .width(36.dp)
+                    .width(38.dp)
                     .height(4.dp)
                     .clip(CircleShape)
                     .background(colors.border)
@@ -201,50 +190,61 @@ fun HabitTaskDetailBottomSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 6.dp)
+                .padding(horizontal = 22.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── 1. Top Header Row (Icon, Title, Instant Completion Halo) ───
+            // ── 1. Clean Hero Row ──────────────────────────────────────────
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(colors.surface)
+                    .border(0.75.dp, colors.border.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .size(52.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (localIsDone) colors.accentSoft else colors.surfaceVariant),
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(
+                                        colors.accent.copy(alpha = 0.28f),
+                                        colors.accentSoft
+                                    )
+                                )
+                            )
+                            .border(0.75.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         FormaIcon(
                             iconKey = iconKey,
                             contentDescription = title,
-                            tint = if (localIsDone) colors.accent else colors.textPrimary,
-                            modifier = Modifier.size(26.dp)
+                            tint = colors.readableAccent,
+                            modifier = Modifier.size(25.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.width(14.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
                             style = FormaTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = if (localIsDone) colors.textSecondary else colors.textPrimary,
-                            textDecoration = if (localIsDone) TextDecoration.LineThrough else TextDecoration.None,
-                            fontSize = 18.sp,
-                            lineHeight = 23.sp
+                            color = colors.textPrimary,
+                            fontSize = 19.sp,
+                            lineHeight = 23.sp,
+                            maxLines = 2
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = if (details.isWintering) "Rest Sanctuary • Streak Preserved"
-                            else if (details.isSkipped) "Skipped for Today • Rest Freely"
-                            else subtitle,
+                            text = subtitle,
                             style = FormaTheme.typography.bodySmall,
                             color = colors.textSecondary,
                             fontSize = 12.sp,
@@ -254,15 +254,19 @@ fun HabitTaskDetailBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
-                // Checkbox status toggle with subtle halo (Instant frame 0 feedback)
+                // Circular Spring Completion Toggle
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
-                        .background(if (localIsDone) colors.accent else if (details.isWintering) colors.accentSoft else colors.surfaceVariant)
-                        .border(1.5.dp, if (localIsDone || details.isWintering) colors.accent else colors.border.copy(alpha = 0.6f), CircleShape)
+                        .background(if (localIsDone) colors.accent else colors.surfaceVariant)
+                        .border(
+                            1.5.dp,
+                            if (localIsDone) colors.accent else colors.border,
+                            CircleShape
+                        )
                         .formaPressEffect(targetScale = if (isReadOnly) 1f else 0.88f) {
                             if (isReadOnly) {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -275,526 +279,360 @@ fun HabitTaskDetailBottomSheet(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (localIsDone) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = "Completed",
-                            tint = colors.onAccent,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    } else if (details.isWintering) {
-                        Icon(
-                            imageVector = Icons.Rounded.AcUnit,
-                            contentDescription = "Wintering - Streak Preserved",
-                            tint = colors.accent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = "Tap to Complete",
-                            tint = colors.textTertiary.copy(alpha = 0.35f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = if (localIsDone) "Completed" else "Complete",
+                        tint = if (localIsDone) colors.onAccent else colors.textTertiary.copy(alpha = 0.45f),
+                        modifier = Modifier.size(if (localIsDone) 22.dp else 19.dp)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // ── 2. Full-Width Schedule Card ──────────────────────────────
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(colors.surfaceVariant.copy(alpha = 0.45f))
-                    .border(1.dp, colors.border.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
-                    .padding(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.accentSoft),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Schedule,
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "SCHEDULE & CADENCE",
-                            style = FormaTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textTertiary,
-                            fontSize = 10.sp,
-                            letterSpacing = 0.8.sp
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = subtitle,
-                            style = FormaTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary,
-                            fontSize = 13.5.sp
-                        )
-                        Text(
-                            text = repeatLabel,
-                            style = FormaTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            fontSize = 11.5.sp
-                        )
-                    }
-                }
-            }
-
-            // ── 3. Dedicated Momentum & Share Poster Card (If Habit) ─────
+            // ── 2. Unified Streak & Consistency Card (No Share / No Rest) ─
             if (item is TodayScheduleItem.HabitItem) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.45f))
-                        .border(1.dp, colors.border.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
-                        .padding(14.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(colors.surface)
+                        .border(0.75.dp, colors.border.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(colors.accentSoft),
-                                contentAlignment = Alignment.Center
+                        Column {
+                            Text(
+                                text = if (details.isNegative) "CLEAN STREAK" else "STREAK & RHYTHM",
+                                style = FormaTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textTertiary,
+                                letterSpacing = 1.1.sp,
+                                fontSize = 10.sp
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.LocalFireDepartment,
-                                    contentDescription = null,
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
                                 Text(
-                                    text = "MOMENTUM & STREAK",
-                                    style = FormaTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textTertiary,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 0.8.sp
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "$streakCount Days Streak",
-                                    style = FormaTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.Bold,
+                                    text = "${streakCount}d",
+                                    style = FormaTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = colors.textPrimary,
-                                    fontSize = 15.sp
+                                    fontSize = 26.sp
                                 )
                                 Text(
-                                    text = if (streakCount > 0) "Active mindful flow • Continuous progress"
-                                    else "Start day 1 today • Every milestone begins here",
-                                    style = FormaTheme.typography.bodySmall,
+                                    text = if (streakCount > 0) "current streak" else "ready for day 1",
                                     color = colors.textSecondary,
-                                    fontSize = 11.5.sp
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(bottom = 4.dp)
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(10.dp))
-
-                        // Generous Apple Pill Share Action Button (Zero text wrapping!)
-                        Box(
-                            modifier = Modifier
-                                .height(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.accentSoft)
-                                .border(1.dp, colors.accent.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
-                                .formaPressEffect(targetScale = 0.92f) {
+                        if (onArchiveToggle != null && !isReadOnly) {
+                            DetailMiniActionPill(
+                                icon = if (isArchived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                                label = if (isArchived) "Restore" else "Archive",
+                                isActive = isArchived,
+                                onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    scope.launch {
-                                        val result = MilestoneCardExporter.generateAndShareMilestone(
-                                            context = context,
-                                            habitTitle = title,
-                                            streakDays = streakCount.coerceAtLeast(1)
-                                        )
-                                        result.onSuccess { intent -> context.startActivity(intent) }
-                                    }
+                                    onDismiss()
+                                    onArchiveToggle()
                                 }
-                                .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.Center
+                            )
+                        }
+                    }
+
+                    // Embedded 28-Day Habit Mosaic Matrix
+                    if (!details.isNegative && history28.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.surfaceVariant.copy(alpha = 0.5f))
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = "Share Milestone",
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
-                                    text = "Share Card",
-                                    style = FormaTheme.typography.labelSmall,
+                                    text = "LAST 28 DAYS",
+                                    color = colors.textTertiary,
                                     fontWeight = FontWeight.Bold,
-                                    color = colors.accent,
+                                    fontSize = 10.sp,
+                                    letterSpacing = 1.0.sp
+                                )
+                                Text(
+                                    text = "${history28.count { it }}/28 days",
+                                    style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = colors.readableAccent,
+                                    fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 )
                             }
+                            com.forma.app.core.designsystem.component.MiniHabitGlassGrid(
+                                history28 = history28,
+                                accentColor = colors.accent,
+                                columns = 14,
+                                cellSize = 11.5.dp,
+                                gap = 4.dp
+                            )
+                        }
+                    }
+
+                    if (details.isNegative && !isReadOnly) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.accentSoft)
+                                    .border(1.dp, colors.accent.copy(alpha = 0.45f), CircleShape)
+                                    .formaPressEffect(targetScale = 0.96f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onDismiss()
+                                        onRideUrge()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Rounded.Shield, contentDescription = null, tint = colors.readableAccent, modifier = Modifier.size(15.dp))
+                                    Text("Ride Urge", fontWeight = FontWeight.Bold, color = colors.readableAccent, fontSize = 12.sp)
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.surfaceVariant)
+                                    .formaPressEffect(targetScale = 0.96f) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onDismiss()
+                                        onResetCleanStreak()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Rounded.Undo, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(14.dp))
+                                    Text("Record Slip", fontWeight = FontWeight.SemiBold, color = colors.textSecondary, fontSize = 12.sp)
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // ── 4. Wintering Mode Sanctuary Rest ─────────────────────────
-            if (details.canPause && !isReadOnly) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Box(
+            // ── 3. Unique Connected Orbital Subtask Stepper Track ──────────
+            if (localSubtasks.isNotEmpty()) {
+                val doneSubtasks = localSubtasks.count { it.completed }
+                val stepProgress by animateFloatAsState(
+                    targetValue = (doneSubtasks.toFloat() / localSubtasks.size.toFloat()).coerceIn(0f, 1f),
+                    label = "detail_subtask_progress"
+                )
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(if (details.isWintering) colors.accentSoft.copy(alpha = 0.65f) else colors.surface)
-                        .border(
-                            width = 1.dp,
-                            color = if (details.isWintering) colors.accent.copy(alpha = 0.50f) else colors.border.copy(alpha = 0.50f),
-                            shape = RoundedCornerShape(18.dp)
-                        )
-                        .formaPressEffect(targetScale = 0.98f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onTogglePause()
-                        }
-                        .padding(14.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(colors.surface)
+                        .border(0.75.dp, colors.border.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(if (details.isWintering) colors.accent else colors.surfaceVariant),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AcUnit,
-                                    contentDescription = null,
-                                    tint = if (details.isWintering) colors.onAccent else colors.accent,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = "Wintering & Rest Mode",
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (details.isWintering) colors.accent else colors.textPrimary,
-                                    fontSize = 13.5.sp
-                                )
-                                Text(
-                                    text = if (details.isWintering)
-                                        "Hibernating · Streak is frozen & protected"
-                                    else
-                                        "Guilt-free pause for recovery. Streak never breaks",
-                                    color = colors.textSecondary,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.sp
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        // Status indicator pill
+                        Text(
+                            text = "STEP SEQUENCE",
+                            color = colors.textTertiary,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp,
+                            fontSize = 10.sp
+                        )
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (details.isWintering) colors.accent else colors.surfaceVariant)
-                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                .clip(CircleShape)
+                                .background(colors.accentSoft)
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = if (details.isWintering) "FROZEN" else "AWAKE",
+                                text = "$doneSubtasks of ${localSubtasks.size}",
+                                style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
-                                color = if (details.isWintering) colors.onAccent else colors.textTertiary,
-                                fontSize = 10.sp,
-                                letterSpacing = 0.6.sp
+                                color = colors.readableAccent,
+                                fontSize = 10.5.sp
                             )
                         }
                     }
-                }
-            }
 
-            // ── 5. Subtasks / Micro-Steps Checklist (Instant Ticking) ────
-            if (localSubtasks.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(18.dp))
-                val doneSubtasks = localSubtasks.count { it.completed }
-                val progressFraction = doneSubtasks.toFloat() / localSubtasks.size.toFloat()
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "MICRO-STEPS & CHECKLIST",
-                        style = FormaTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textTertiary,
-                        letterSpacing = 1.2.sp,
-                        fontSize = 11.sp
-                    )
-                    Text(
-                        text = "$doneSubtasks of ${localSubtasks.size} done",
-                        style = FormaTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.accent,
-                        fontSize = 11.sp
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Progress Bar
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant)
-                ) {
+                    // Slim Animated Stepper Track
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(fraction = progressFraction)
-                            .height(4.dp)
+                            .fillMaxWidth()
+                            .height(5.dp)
                             .clip(CircleShape)
-                            .background(colors.accent)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    localSubtasks.forEach { subtask ->
-                        Row(
+                            .background(colors.surfaceVariant)
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.surfaceVariant.copy(alpha = 0.4f))
-                                .border(1.dp, colors.border.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                                .formaPressEffect(targetScale = if (isReadOnly) 1f else 0.97f) {
-                                    if (isReadOnly) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        android.widget.Toast.makeText(context, "Past days are locked to maintain honest momentum.", android.widget.Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        // Immediate in-memory flip (0ms latency)
-                                        localSubtasks = localSubtasks.map {
-                                            if (it.id == subtask.id) it.copy(completed = !it.completed) else it
+                                .fillMaxWidth(stepProgress)
+                                .height(5.dp)
+                                .clip(CircleShape)
+                                .background(colors.accent)
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        localSubtasks.forEachIndexed { idx, subtask ->
+                            val isLastStep = idx == localSubtasks.lastIndex
+                            val nodeBg by animateColorAsState(
+                                targetValue = if (subtask.completed) colors.accent else colors.surfaceVariant,
+                                label = "node_bg_${subtask.id}"
+                            )
+                            val rowBg by animateColorAsState(
+                                targetValue = if (subtask.completed) colors.accentSoft.copy(alpha = 0.45f) else colors.surfaceVariant.copy(alpha = 0.35f),
+                                label = "step_row_${subtask.id}"
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .formaPressEffect(targetScale = if (isReadOnly) 1f else 0.98f) {
+                                        if (isReadOnly) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            android.widget.Toast.makeText(context, "Past days are locked to maintain honest momentum.", android.widget.Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            localSubtasks = localSubtasks.map {
+                                                if (it.id == subtask.id) it.copy(completed = !it.completed) else it
+                                            }
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onToggleSubtask(subtask.id)
                                         }
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onToggleSubtask(subtask.id)
+                                    }
+                                    .padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Left Orbital Node + Connector Rail
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.width(28.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .background(nodeBg)
+                                            .border(
+                                                1.dp,
+                                                if (subtask.completed) colors.accent else colors.border.copy(alpha = 0.7f),
+                                                CircleShape
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (subtask.completed) {
+                                            Icon(
+                                                Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = colors.onAccent,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                        } else {
+                                            Text(
+                                                text = String.format(java.util.Locale.getDefault(), "%02d", idx + 1),
+                                                style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                                fontWeight = FontWeight.Bold,
+                                                color = colors.textTertiary,
+                                                fontSize = 9.5.sp
+                                            )
+                                        }
+                                    }
+                                    if (!isLastStep) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(1.5.dp)
+                                                .height(10.dp)
+                                                .background(
+                                                    if (subtask.completed) colors.accent.copy(alpha = 0.6f)
+                                                    else colors.border.copy(alpha = 0.45f)
+                                                )
+                                        )
                                     }
                                 }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(if (subtask.completed) colors.accent else Color.Transparent)
-                                    .border(1.dp, if (subtask.completed) colors.accent else colors.border, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (subtask.completed) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = colors.onAccent,
-                                        modifier = Modifier.size(13.dp)
+
+                                Spacer(modifier = Modifier.width(10.dp))
+
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(rowBg)
+                                        .padding(horizontal = 13.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = subtask.title,
+                                        color = if (subtask.completed) colors.textTertiary else colors.textPrimary,
+                                        textDecoration = if (subtask.completed) TextDecoration.LineThrough else TextDecoration.None,
+                                        fontWeight = if (subtask.completed) FontWeight.Medium else FontWeight.SemiBold,
+                                        fontSize = 13.5.sp,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = subtask.title,
-                                style = FormaTheme.typography.bodyMedium,
-                                color = if (subtask.completed) colors.textTertiary else colors.textPrimary,
-                                textDecoration = if (subtask.completed) TextDecoration.LineThrough else TextDecoration.None,
-                                fontSize = 13.5.sp
-                            )
                         }
                     }
                 }
             }
 
-            // ── 6. Notes & Habit Anchor ─────────────────────────────────
+            // ── 4. Quiet Cue / Notes Callout ───────────────────────────────
             if (notes.isNotBlank()) {
-                Spacer(modifier = Modifier.height(18.dp))
-                Text(
-                    text = "HABIT ANCHOR & NOTES",
-                    style = FormaTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textTertiary,
-                    letterSpacing = 1.2.sp,
-                    fontSize = 11.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.35f))
-                        .border(1.dp, colors.border.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = notes,
-                        style = FormaTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // ── 7. Clean Streak Actions or Skip Habit Action ───────
-            if (details.isNegative && !isReadOnly) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Ride Urge Button
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.accentSoft)
-                            .border(1.dp, colors.accent.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                            .formaPressEffect(targetScale = 0.97f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onDismiss()
-                                onRideUrge()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shield,
-                                contentDescription = "Ride Urge",
-                                tint = colors.accent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Ride Urge",
-                                style = FormaTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.accent,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-
-                    // Reset Timer (I Slipped) Button
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surfaceVariant.copy(alpha = 0.6f))
-                            .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-                            .formaPressEffect(targetScale = 0.97f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onDismiss()
-                                onResetCleanStreak()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Undo,
-                                contentDescription = "Record Slip",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Record Slip",
-                                style = FormaTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.textSecondary,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-            } else if (details.isHabit && !localIsDone && !isReadOnly) {
-                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.5f))
-                        .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-                        .formaPressEffect(targetScale = 0.97f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onDismiss()
-                            onSkipHabit()
-                        },
-                    contentAlignment = Alignment.Center
+                        .background(colors.surface)
+                        .border(0.75.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.SkipNext,
-                            contentDescription = "Skip for today",
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Skip for Today • Streak Preserved",
-                            style = FormaTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textSecondary,
-                            fontSize = 12.sp
-                        )
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height(28.dp)
+                            .clip(CircleShape)
+                            .background(colors.accent)
+                    )
+                    Column {
+                        Text("CUE & NOTES", color = colors.textTertiary, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, letterSpacing = 1.sp)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(text = notes, color = colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            // ── 8. Action Buttons (Focus & Edit or Locked Record) ──────────
+            // ── 5. Sticky Bottom Actions (Edit + #A8C686 Focus Pill) ────────
             if (isReadOnly) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(CircleShape)
                         .background(colors.surfaceVariant)
-                        .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             android.widget.Toast.makeText(context, "Past days are locked to maintain honest momentum.", android.widget.Toast.LENGTH_SHORT).show()
@@ -802,11 +640,10 @@ fun HabitTaskDetailBottomSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (localIsDone) "COMPLETED ON THIS DAY · ARCHIVED" else "PAST RECORD · READ ONLY",
-                        style = FormaTheme.typography.titleSmall,
+                        text = if (localIsDone) "COMPLETED ON THIS DAY" else "PAST RECORD · READ ONLY",
                         fontWeight = FontWeight.Bold,
-                        color = if (localIsDone) colors.accent else colors.textTertiary,
-                        fontSize = 13.sp,
+                        color = if (localIsDone) colors.readableAccent else colors.textTertiary,
+                        fontSize = 12.5.sp,
                         letterSpacing = 0.4.sp
                     )
                 }
@@ -815,44 +652,30 @@ fun HabitTaskDetailBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Edit Button
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.border.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                            .formaPressEffect(targetScale = 0.94f) {
+                            .height(50.dp)
+                            .clip(CircleShape)
+                            .background(colors.surface)
+                            .border(0.75.dp, colors.border.copy(alpha = 0.65f), CircleShape)
+                            .formaPressEffect(targetScale = 0.95f) {
                                 onDismiss()
                                 onEdit()
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = "Edit",
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Edit",
-                                style = FormaTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                fontSize = 14.sp
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Rounded.Edit, contentDescription = "Edit", tint = colors.textPrimary, modifier = Modifier.size(16.dp))
+                            Text("Edit", fontWeight = FontWeight.Bold, color = colors.textPrimary, fontSize = 14.sp)
                         }
                     }
 
-                    // Start Pomodoro Focus
                     Box(
                         modifier = Modifier
                             .weight(1.5f)
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(20.dp))
+                            .height(50.dp)
+                            .clip(CircleShape)
                             .background(colors.accent)
                             .formaPressEffect(targetScale = 0.95f) {
                                 onDismiss()
@@ -860,28 +683,53 @@ fun HabitTaskDetailBottomSheet(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Timer,
-                                contentDescription = "Start Focus",
-                                tint = colors.onAccent,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Start Focus",
-                                style = FormaTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onAccent,
-                                fontSize = 14.sp
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Rounded.Timer, contentDescription = "Start Focus", tint = colors.onAccent, modifier = Modifier.size(18.dp))
+                            Text("Start Focus", fontWeight = FontWeight.Bold, color = colors.onAccent, fontSize = 14.sp)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
         }
+    }
+}
+
+@Composable
+private fun DetailMiniActionPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    isActive: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = FormaTheme.colors
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (isActive) colors.accentSoft else colors.surfaceVariant.copy(alpha = 0.7f))
+            .border(
+                0.75.dp,
+                if (isActive) colors.accent.copy(alpha = 0.5f) else colors.border.copy(alpha = 0.45f),
+                CircleShape
+            )
+            .formaPressEffect(targetScale = 0.93f) { onClick() }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (isActive) colors.readableAccent else colors.textSecondary,
+            modifier = Modifier.size(13.dp)
+        )
+        Text(
+            text = label,
+            color = if (isActive) colors.readableAccent else colors.textSecondary,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp
+        )
     }
 }
 

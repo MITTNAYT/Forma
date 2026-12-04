@@ -1,6 +1,7 @@
 package com.forma.app.ui.mindfulness
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -8,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,18 +16,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SelfImprovement
-import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,26 +44,34 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import com.forma.app.core.audio.ZenSoundscapeEngine
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.forma.app.core.audio.ZenFeedbackManager
+import com.forma.app.core.audio.ZenSoundscapeEngine
 import com.forma.app.core.designsystem.FormaTheme
 import com.forma.app.core.designsystem.motion.formaPressEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 enum class BreathingTechnique(
     val title: String,
-    val subtitle: String,
+    val cadenceLabel: String,
     val inhaleSec: Int,
     val holdInSec: Int,
     val exhaleSec: Int,
@@ -71,7 +79,7 @@ enum class BreathingTechnique(
 ) {
     BOX_BREATHING(
         title = "Box Breathing",
-        subtitle = "4-4-4-4 • Focus & Clarity",
+        cadenceLabel = "4 · 4 · 4 · 4 Focus",
         inhaleSec = 4,
         holdInSec = 4,
         exhaleSec = 4,
@@ -79,7 +87,7 @@ enum class BreathingTechnique(
     ),
     RELAXING_478(
         title = "4-7-8 Calm",
-        subtitle = "4-7-8 • Deep Relaxation",
+        cadenceLabel = "4 · 7 · 8 Unwind",
         inhaleSec = 4,
         holdInSec = 7,
         exhaleSec = 8,
@@ -87,11 +95,11 @@ enum class BreathingTechnique(
     )
 }
 
-enum class BreathPhase(val instruction: String) {
-    INHALE("Inhale slowly..."),
-    HOLD_IN("Hold your breath..."),
-    EXHALE("Exhale gently..."),
-    HOLD_OUT("Rest and be still...")
+enum class BreathPhase(val shortLabel: String, val instruction: String) {
+    INHALE("Inhale", "Breathe in deeply"),
+    HOLD_IN("Hold", "Hold gently"),
+    EXHALE("Exhale", "Release slowly"),
+    HOLD_OUT("Rest", "Be still")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,28 +109,27 @@ fun BreathingExerciseSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
     val localContext = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val colors = FormaTheme.colors
 
     var selectedTechnique by remember { mutableStateOf(BreathingTechnique.BOX_BREATHING) }
     var isRunning by remember { mutableStateOf(true) }
     var currentPhase by remember { mutableStateOf(BreathPhase.INHALE) }
-    var secondsInPhase by remember { mutableIntStateOf(0) }
+    var secondsRemaining by remember { mutableIntStateOf(4) }
     var completedCycles by remember { mutableIntStateOf(0) }
+    var resetNonce by remember { mutableIntStateOf(0) }
 
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val soundEngine = remember(context) { ZenSoundscapeEngine(context) }
+    val soundEngine = remember(localContext) { ZenSoundscapeEngine(localContext) }
+    val phaseFraction = remember { Animatable(0f) }
 
     DisposableEffect(Unit) {
-        onDispose {
-            soundEngine.stopSoundscape()
-        }
+        onDispose { soundEngine.stopSoundscape() }
     }
 
-    // Rhythms controller
-    LaunchedEffect(isRunning, selectedTechnique) {
+    LaunchedEffect(isRunning, selectedTechnique, resetNonce) {
         if (!isRunning) return@LaunchedEffect
         currentPhase = BreathPhase.INHALE
-        secondsInPhase = 0
+        phaseFraction.snapTo(0f)
 
         while (isRunning) {
             val phaseDuration = when (currentPhase) {
@@ -132,26 +139,34 @@ fun BreathingExerciseSheet(
                 BreathPhase.HOLD_OUT -> selectedTechnique.holdOutSec
             }
 
-            for (sec in 1..phaseDuration) {
-                secondsInPhase = sec
+            phaseFraction.snapTo(0f)
+            val animJob = launch {
+                phaseFraction.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(
+                        durationMillis = phaseDuration * 1000,
+                        easing = LinearEasing
+                    )
+                )
+            }
+
+            for (sec in phaseDuration downTo 1) {
+                secondsRemaining = sec
                 delay(1000)
                 if (!isRunning) break
             }
+            animJob.cancel()
 
             if (!isRunning) break
 
-            // Phase transition
             ZenFeedbackManager.triggerTactileTick(localContext)
-            soundEngine.playSingingBowlChime(2.0f)
+            soundEngine.playSingingBowlChime(1.8f)
 
             when (currentPhase) {
                 BreathPhase.INHALE -> {
-                    if (selectedTechnique.holdInSec > 0) currentPhase = BreathPhase.HOLD_IN
-                    else currentPhase = BreathPhase.EXHALE
+                    currentPhase = if (selectedTechnique.holdInSec > 0) BreathPhase.HOLD_IN else BreathPhase.EXHALE
                 }
-                BreathPhase.HOLD_IN -> {
-                    currentPhase = BreathPhase.EXHALE
-                }
+                BreathPhase.HOLD_IN -> currentPhase = BreathPhase.EXHALE
                 BreathPhase.EXHALE -> {
                     if (selectedTechnique.holdOutSec > 0) {
                         currentPhase = BreathPhase.HOLD_OUT
@@ -165,44 +180,53 @@ fun BreathingExerciseSheet(
                     completedCycles++
                 }
             }
-            secondsInPhase = 0
         }
     }
 
-    // Animation scale for the Ensō breathing ring
-    val targetScale = when (currentPhase) {
-        BreathPhase.INHALE -> 1.25f
-        BreathPhase.HOLD_IN -> 1.25f
-        BreathPhase.EXHALE -> 0.85f
-        BreathPhase.HOLD_OUT -> 0.85f
+    val auraTargetScale = when (currentPhase) {
+        BreathPhase.INHALE -> 1f
+        BreathPhase.HOLD_IN -> 1f
+        BreathPhase.EXHALE -> 0.56f
+        BreathPhase.HOLD_OUT -> 0.56f
     }
-
-    val phaseDurationMs = when (currentPhase) {
+    val phaseMs = when (currentPhase) {
         BreathPhase.INHALE -> selectedTechnique.inhaleSec * 1000
         BreathPhase.HOLD_IN -> selectedTechnique.holdInSec * 1000
         BreathPhase.EXHALE -> selectedTechnique.exhaleSec * 1000
         BreathPhase.HOLD_OUT -> selectedTechnique.holdOutSec * 1000
-    }.coerceAtLeast(500)
+    }.coerceAtLeast(450)
 
-    val animatedScale by animateFloatAsState(
-        targetValue = targetScale,
-        animationSpec = tween(
-            durationMillis = phaseDurationMs,
-            easing = FastOutSlowInEasing
-        ),
-        label = "breath_scale"
+    val auraFraction by animateFloatAsState(
+        targetValue = auraTargetScale,
+        animationSpec = tween(durationMillis = phaseMs, easing = FastOutSlowInEasing),
+        label = "aura_expand"
     )
+
+    val activeStages = remember(selectedTechnique) {
+        buildList {
+            add(BreathPhase.INHALE to selectedTechnique.inhaleSec)
+            if (selectedTechnique.holdInSec > 0) add(BreathPhase.HOLD_IN to selectedTechnique.holdInSec)
+            add(BreathPhase.EXHALE to selectedTechnique.exhaleSec)
+            if (selectedTechnique.holdOutSec > 0) add(BreathPhase.HOLD_OUT to selectedTechnique.holdOutSec)
+        }
+    }
+
+    // Cumulative fraction along the 4-edge box or circular arc
+    val totalStageCount = activeStages.size.coerceAtLeast(1)
+    val currentStageIndex = activeStages.indexOfFirst { it.first == currentPhase }.coerceAtLeast(0)
+    val overallCycleProgress = ((currentStageIndex + phaseFraction.value) / totalStageCount.toFloat()).coerceIn(0f, 1f)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = colors.background,
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -212,37 +236,40 @@ fun BreathingExerciseSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(colors.accentSoft),
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.accentSoft)
+                            .border(0.75.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Spa,
+                            imageVector = Icons.Rounded.Air,
                             contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(18.dp)
+                            tint = colors.readableAccent,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "MINDFUL BREATHING",
+                            text = "BREATHWORK",
                             style = FormaTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = colors.textTertiary,
+                            color = colors.readableAccent,
                             letterSpacing = 1.2.sp,
-                            fontSize = 11.sp
+                            fontSize = 10.sp
                         )
                         Text(
                             text = selectedTechnique.title,
                             style = FormaTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,
-                            fontSize = 16.sp
+                            fontSize = 18.sp
                         )
                     }
                 }
@@ -250,157 +277,257 @@ fun BreathingExerciseSheet(
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
-                        .background(colors.surfaceVariant)
+                        .background(colors.surface)
+                        .border(0.75.dp, colors.border.copy(alpha = 0.6f), CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Close",
                         tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Technique Selector Tabs (Oat & Matcha)
+            // Technique Pill Toggle
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(colors.surface)
-                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                    .border(0.75.dp, colors.border.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 BreathingTechnique.entries.forEach { tech ->
                     val isSel = selectedTechnique == tech
-                    Box(
+                    val bg by animateColorAsState(
+                        targetValue = if (isSel) colors.accent else Color.Transparent,
+                        label = "tech_bg"
+                    )
+                    val fg by animateColorAsState(
+                        targetValue = if (isSel) colors.onAccent else colors.textSecondary,
+                        label = "tech_fg"
+                    )
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSel) colors.accentSoft else Color.Transparent)
-                            .clickable {
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(bg)
+                            .formaPressEffect(targetScale = 0.96f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 selectedTechnique = tech
+                                secondsRemaining = tech.inhaleSec
                                 isRunning = true
+                                resetNonce++
                             }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
+                            .padding(vertical = 9.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = tech.title,
-                                style = FormaTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSel) colors.accent else colors.textSecondary,
-                                fontSize = 12.sp
-                            )
-                        }
+                        Text(
+                            text = tech.title,
+                            fontWeight = FontWeight.Bold,
+                            color = fg,
+                            fontSize = 12.5.sp
+                        )
+                        Text(
+                            text = tech.cadenceLabel,
+                            color = fg.copy(alpha = 0.78f),
+                            fontSize = 10.sp
+                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
-            // Animated Ensō Breathing Orb
+            // Hero Breathing Pacer: Perimeter Traveling Box (Box Breathing) + Organic Aura Orb
             Box(
-                modifier = Modifier
-                    .size(240.dp)
-                    .clip(CircleShape),
+                modifier = Modifier.size(236.dp),
                 contentAlignment = Alignment.Center
             ) {
-                // Soft concentric halo (warm tea / sage)
-                Canvas(
-                    modifier = Modifier
-                        .size(210.dp)
-                        .scale(animatedScale)
-                ) {
+                val trackColor = colors.border.copy(alpha = 0.55f)
+                val accentColor = colors.accent
+                val softAuraColor = colors.accentSoft
+                val readableAccent = colors.readableAccent
+                val surfaceColor = colors.surface
+                val isBox = selectedTechnique == BreathingTechnique.BOX_BREATHING
+
+                Canvas(modifier = Modifier.size(226.dp)) {
+                    val pad = 16.dp.toPx()
+                    val shapeSize = Size(size.width - pad * 2, size.height - pad * 2)
+                    val corner = if (isBox) 44.dp.toPx() else shapeSize.minDimension / 2f
+
+                    // Soft expanding inner aura orb
+                    val maxAuraR = (shapeSize.minDimension / 2f) - 18.dp.toPx()
+                    val currentAuraR = maxAuraR * auraFraction
                     drawCircle(
-                        color = Color(0xFFEDF3EB), // Pale Jade / Oat tint
-                        radius = size.minDimension / 2
+                        color = softAuraColor,
+                        radius = currentAuraR,
+                        center = center
                     )
                     drawCircle(
-                        color = Color(0xFFA0B39A).copy(alpha = 0.4f), // Soft sage outline
-                        radius = size.minDimension / 2,
-                        style = Stroke(width = 3.dp.toPx())
+                        color = accentColor.copy(alpha = 0.14f),
+                        radius = currentAuraR * 0.72f,
+                        center = center
+                    )
+
+                    // Perimeter track path starting top-center moving clockwise
+                    val perimeterPath = Path().apply {
+                        addRoundRect(
+                            RoundRect(
+                                left = pad,
+                                top = pad,
+                                right = pad + shapeSize.width,
+                                bottom = pad + shapeSize.height,
+                                cornerRadius = CornerRadius(corner, corner)
+                            )
+                        )
+                    }
+
+                    // Draw subtle base perimeter track
+                    drawPath(
+                        path = perimeterPath,
+                        color = trackColor,
+                        style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                    )
+
+                    // Measure active travel progress along the perimeter
+                    val pm = PathMeasure().apply { setPath(perimeterPath, false) }
+                    val totalLen = pm.length
+                    // Shift start so 0.0 starts at Top-Left corner edge cleanly
+                    val activeLen = (totalLen * overallCycleProgress).coerceIn(0f, totalLen)
+                    val segmentPath = Path()
+                    pm.getSegment(0f, activeLen, segmentPath, true)
+                    drawPath(
+                        path = segmentPath,
+                        color = accentColor,
+                        style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
+                    )
+
+                    // Traveling Luminous Pacer Orb
+                    val pos = pm.getPosition(activeLen.coerceAtMost(totalLen - 0.1f))
+                    drawCircle(
+                        color = accentColor.copy(alpha = 0.25f),
+                        radius = 12.dp.toPx(),
+                        center = pos
                     )
                     drawCircle(
-                        color = Color(0xFF4E6542).copy(alpha = 0.15f), // Matcha inner ring
-                        radius = size.minDimension / 2.8f
+                        color = surfaceColor,
+                        radius = 7.dp.toPx(),
+                        center = pos
+                    )
+                    drawCircle(
+                        color = readableAccent,
+                        radius = 4.5.dp.toPx(),
+                        center = pos
                     )
                 }
 
+                // Centered Countdown + Phase Cue
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = currentPhase.instruction,
-                        style = FormaTheme.typography.titleMedium,
+                        text = "$secondsRemaining",
+                        style = FormaTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2B3327), // Warm deep slate
-                        fontSize = 17.sp,
-                        textAlign = TextAlign.Center
+                        color = colors.textPrimary,
+                        fontSize = 44.sp
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "$secondsInPhase s",
+                        text = currentPhase.instruction,
                         style = FormaTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF637852),
-                        fontSize = 14.sp
+                        color = colors.readableAccent,
+                        fontSize = 13.5.sp,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-            // Cycles Completed Counter
+            // 4-Phase Cadence Step Indicator Row
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surface)
-                    .border(1.dp, colors.border.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Cycles completed: ",
-                    style = FormaTheme.typography.bodySmall,
-                    color = colors.textTertiary,
-                    fontSize = 12.sp
-                )
-                Text(
-                    text = "$completedCycles",
-                    style = FormaTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.accent,
-                    fontSize = 13.sp
-                )
+                activeStages.forEach { (stage, sec) ->
+                    val isCurrent = stage == currentPhase
+                    val pillBg by animateColorAsState(
+                        targetValue = if (isCurrent) colors.accentSoft else colors.surface,
+                        label = "stage_bg_${stage.name}"
+                    )
+                    val pillBorder by animateColorAsState(
+                        targetValue = if (isCurrent) colors.accent else colors.border.copy(alpha = 0.5f),
+                        label = "stage_border_${stage.name}"
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(pillBg)
+                            .border(if (isCurrent) 1.25.dp else 0.75.dp, pillBorder, RoundedCornerShape(14.dp))
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stage.shortLabel,
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isCurrent) colors.readableAccent else colors.textSecondary,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = "${sec}s",
+                            style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = if (isCurrent) colors.textPrimary else colors.textTertiary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Controls: Play/Pause, Reset, Finish
+            // Cycles Completed Badge
+            Text(
+                text = if (completedCycles == 1) "1 cycle completed" else "$completedCycles cycles completed",
+                style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = colors.textTertiary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.5.sp
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Bottom Action Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = {
-                        isRunning = false
-                        completedCycles = 0
-                        currentPhase = BreathPhase.INHALE
-                        secondsInPhase = 0
-                    },
+                Box(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(colors.surfaceVariant)
+                        .background(colors.surface)
+                        .border(0.75.dp, colors.border.copy(alpha = 0.6f), CircleShape)
+                        .formaPressEffect(targetScale = 0.90f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            isRunning = false
+                            completedCycles = 0
+                            currentPhase = BreathPhase.INHALE
+                            secondsRemaining = selectedTechnique.inhaleSec
+                            resetNonce++
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
@@ -410,14 +537,15 @@ fun BreathingExerciseSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(20.dp))
+                Spacer(modifier = Modifier.width(18.dp))
 
                 Box(
                     modifier = Modifier
-                        .size(60.dp)
+                        .size(62.dp)
                         .clip(CircleShape)
                         .background(colors.accent)
                         .formaPressEffect(targetScale = 0.90f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             isRunning = !isRunning
                         },
                     contentAlignment = Alignment.Center
@@ -430,29 +558,30 @@ fun BreathingExerciseSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(20.dp))
+                Spacer(modifier = Modifier.width(18.dp))
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(colors.accentSoft)
-                        .clickable {
+                        .border(0.75.dp, colors.accent.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
+                        .formaPressEffect(targetScale = 0.94f) {
                             ZenFeedbackManager.playTibetanBowl(localContext)
                             onDismiss()
                         }
-                        .padding(horizontal = 18.dp, vertical = 12.dp)
+                        .padding(horizontal = 20.dp, vertical = 13.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Done",
-                        style = FormaTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = colors.accent,
-                        fontSize = 13.sp
+                        color = colors.readableAccent,
+                        fontSize = 13.5.sp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

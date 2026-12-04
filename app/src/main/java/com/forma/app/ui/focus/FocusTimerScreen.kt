@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +48,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +79,7 @@ fun FocusTimerScreen(
     val secondsElapsed by viewModel.secondsElapsed.collectAsState()
     val totalRecordedSeconds by viewModel.totalRecordedSecondsOnItem.collectAsState()
     val selectedSoundscape by viewModel.selectedSoundscape.collectAsState()
+    var showSoundscapeSheet by remember { mutableStateOf(false) }
 
     val progress = if (totalDuration > 0) {
         (timeRemaining.toFloat() / totalDuration.toFloat()).coerceIn(0f, 1f)
@@ -374,6 +379,37 @@ fun FocusTimerScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Sound Sanctuary Mixer Button
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 36.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.accentSoft)
+                        .border(1.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .clickable { showSoundscapeSheet = true }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Spa,
+                            contentDescription = "Mixer",
+                            tint = colors.accent,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Mixer",
+                            style = FormaTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.accent,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+
                 SoundscapeType.entries.forEach { soundscape ->
                     val isSelected = soundscape == selectedSoundscape
                     Box(
@@ -451,5 +487,13 @@ fun FocusTimerScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    if (showSoundscapeSheet) {
+        val soundscapeViewModel: com.forma.app.ui.soundscape.SoundscapeViewModel = hiltViewModel()
+        com.forma.app.ui.soundscape.SoundscapePlayerSheet(
+            viewModel = soundscapeViewModel,
+            onDismiss = { showSoundscapeSheet = false }
+        )
     }
 }

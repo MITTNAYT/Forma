@@ -3,12 +3,9 @@ package com.forma.app.domain.repository
 import kotlinx.coroutines.flow.Flow
 
 enum class PaletteFamily(val displayName: String) {
-    MATCHA_OAT("Matcha & Oat"),
-    COFFEE_CREAM("Coffee & Cream"),
-    MONOCHROME("Black & White"),
-    TERRACOTTA_SAND("Terracotta & Desert Sand"),
-    LAVENDER_MILK("Lavender & Chamomile"),
-    WALNUT_ESPRESSO("Coffee & Cream")
+    MATCHA_OAT("Matcha Oat"),
+    LAVENDER_MILK("Lavender"),
+    MONOCHROME("Monochrome")
 }
 
 enum class DarkModeOption(val displayName: String) {
@@ -18,14 +15,9 @@ enum class DarkModeOption(val displayName: String) {
 }
 
 enum class ThemeMode(val displayName: String) {
-    MATCHA_OAT("Matcha & Oat"),
-    COFFEE_CREAM("Coffee & Cream"),
-    MONOCHROME("Black & White"),
-    TERRACOTTA_SAND("Terracotta & Desert Sand"),
-    LAVENDER_MILK("Lavender & Chamomile"),
-    DEFAULT_SAGE("Matcha & Oat"),
-    SUNSET_AMBER("Matcha & Oat"),
-    WALNUT_ESPRESSO("Coffee & Cream"),
+    MATCHA_OAT("Matcha Oat"),
+    LAVENDER_MILK("Lavender"),
+    MONOCHROME("Monochrome"),
     SYSTEM("System Auto"),
     LIGHT("Clean Light"),
     DARK("Warm Dark")

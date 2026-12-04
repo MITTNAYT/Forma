@@ -8,6 +8,8 @@ import com.forma.app.domain.model.DailyReflection
 import com.forma.app.domain.model.Habit
 import com.forma.app.domain.model.HabitCompletion
 import com.forma.app.domain.model.HabitStreakInfo
+import com.forma.app.domain.model.MosaikDashboardState
+import com.forma.app.domain.model.MosaikMetricsCalculator
 import com.forma.app.domain.model.OverallHabitStats
 import com.forma.app.domain.model.TimelineItem
 import com.forma.app.domain.repository.BillingRepository
@@ -124,6 +126,13 @@ class StatsViewModel @Inject constructor(
                 .groupBy { it.date }
                 .mapValues { it.value.size }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    val mosaikState: StateFlow<MosaikDashboardState> = combine(
+        habitRepository.getAllHabits(includeArchived = true),
+        habitRepository.getAllCompletions()
+    ) { habits, completions ->
+        MosaikMetricsCalculator.compute(habits, completions)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MosaikDashboardState())
 
     // Habit Correlation Insights
     val correlations: StateFlow<List<HabitCorrelationInsight>> = combine(

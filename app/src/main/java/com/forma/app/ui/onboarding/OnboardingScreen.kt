@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -61,6 +62,7 @@ import com.forma.app.core.designsystem.component.FormaButtonStyle
 import com.forma.app.core.designsystem.component.FormaEmblem
 import com.forma.app.core.designsystem.icon.FormaIcon
 import com.forma.app.core.designsystem.motion.formaPressEffect
+import com.forma.app.ui.settings.components.ProPaywallBottomSheet
 import com.forma.app.ui.settings.components.SanctuaryWalkthroughSheet
 
 @Composable
@@ -74,12 +76,22 @@ fun OnboardingScreen(
     val starterHabits by viewModel.starterHabits.collectAsState()
     val keyboardController = LocalSoftwareKeyboardController.current
     var showInitialTour by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var showPaywall by remember { androidx.compose.runtime.mutableStateOf(false) }
 
     if (showInitialTour) {
         SanctuaryWalkthroughSheet(
             onDismiss = {
                 showInitialTour = false
                 viewModel.completeOnboarding(onOnboardingFinished)
+            }
+        )
+    }
+
+    if (showPaywall) {
+        ProPaywallBottomSheet(
+            onDismiss = {
+                showPaywall = false
+                showInitialTour = true
             }
         )
     }
@@ -133,6 +145,9 @@ fun OnboardingScreen(
                             name = name,
                             selectedCount = starterHabits.count { it.isSelected },
                             onBack = { viewModel.goToPreviousStep() },
+                            onStartTrial = {
+                                showPaywall = true
+                            },
                             onFinish = {
                                 showInitialTour = true
                             }
@@ -494,6 +509,7 @@ private fun ReadyStep(
     name: String,
     selectedCount: Int,
     onBack: () -> Unit,
+    onStartTrial: () -> Unit,
     onFinish: () -> Unit
 ) {
     val colors = FormaTheme.colors
@@ -568,14 +584,14 @@ private fun ReadyStep(
         Spacer(modifier = Modifier.weight(1f))
 
         FormaButton(
-            text = "Open Forma",
+            text = "Start 7-Day Free Trial",
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onFinish()
+                onStartTrial()
             },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
                     tint = colors.onAccent,
                     modifier = Modifier.size(18.dp)
@@ -584,6 +600,27 @@ private fun ReadyStep(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onFinish()
+                }
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = "or Continue with Free Sanctuary",
+                style = FormaTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                fontSize = 13.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }

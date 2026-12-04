@@ -80,7 +80,7 @@ class GenerateWeeklyRetroUseCase @Inject constructor() {
             when {
                 !habit.stackedCueText.isNullOrBlank() -> "Friction detected on '${habit.name}'. Try anchoring it to a more prominent cue or shortening its scope to 2 minutes."
                 habit.energyLevel.name == "HIGH" -> "'${habit.name}' requires high cognitive energy. Consider rescheduling it earlier during your morning alignment."
-                else -> "'${habit.name}' was completed $minDone/7 days. You can enable 'Wintering Mode' if this is a busy season, or pair it with an atomic cue."
+                else -> "'${habit.name}' was completed $minDone/7 days. Consider pairing it with an easier daily cue or adjusting its target days."
             }
         }
 

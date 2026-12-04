@@ -16,6 +16,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -40,6 +41,7 @@ fun FormaNavGraph(
     // Tab order for directional slide calculation
     val tabRoutes = listOf(
         Screen.Home.route,
+        Screen.Routines.route,
         Screen.AddItem.route,
         Screen.Analysis.route,
         Screen.Settings.route
@@ -87,7 +89,23 @@ fun FormaNavGraph(
         }
     ) {
         // Tab 1: Home (Forma Minimal Dashboard)
-        composable(Screen.Home.route) {
+        composable(
+            route = Screen.Home.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                scaleIn(initialScale = 0.985f, animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow))
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                scaleIn(initialScale = 0.985f, animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow))
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            }
+        ) {
             TodayScreen(
                 onNavigateToAddTask = { dateStr ->
                     if (onOpenAddSheet != null) {
@@ -104,25 +122,46 @@ fun FormaNavGraph(
                     }
                 },
                 onNavigateToHabits = {
-                    navController.navigate(Screen.Habits.route)
+                    navController.navigate(Screen.Routines.route)
                 },
                 onNavigateToFocusTimer = { itemId, title, durationMinutes, isHabit ->
                     navController.navigate(Screen.FocusTimer.createRoute(itemId, title, durationMinutes, isHabit))
                 },
-                onNavigateToSettings = {
-                    navController.navigate(Screen.Settings.route)
-                },
+                onNavigateToSettings = null,
                 onNavigateToAnalysis = {
-                    navController.navigate(Screen.Analysis.route)
+                    navController.navigate(Screen.Analysis.route) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 }
             )
         }
 
-        // Tab 2: Habits (Dedicated Recurring Rituals Library)
-        composable(Screen.Habits.route) {
+        // Tab 2: Habits Library & Weekly Cadence
+        composable(
+            route = Screen.Routines.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                scaleIn(initialScale = 0.985f, animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow))
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                scaleIn(initialScale = 0.985f, animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow))
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            }
+        ) {
             HabitsScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
+                onNavigateBack = null,
+                onNavigateToFocusTimer = { itemId, title, durationMinutes, isHabit ->
+                    navController.navigate(Screen.FocusTimer.createRoute(itemId, title, durationMinutes, isHabit))
                 }
             )
         }
@@ -133,11 +172,25 @@ fun FormaNavGraph(
         }
 
         // Tab 4: Analysis / Stats (Streaks & Monthly Consistency Grid)
-        composable(Screen.Analysis.route) {
+        composable(
+            route = Screen.Analysis.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                scaleIn(initialScale = 0.985f, animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow))
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                scaleIn(initialScale = 0.985f, animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow))
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            }
+        ) {
             StatsScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
+                onNavigateBack = null
             )
         }
 
@@ -184,7 +237,23 @@ fun FormaNavGraph(
         }
 
         // Tab 5: Settings (Account, Preferences & Palettes)
-        composable(Screen.Settings.route) {
+        composable(
+            route = Screen.Settings.route,
+            enterTransition = {
+                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                scaleIn(initialScale = 0.985f, animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow))
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220, easing = LinearOutSlowInEasing)) +
+                scaleIn(initialScale = 0.985f, animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow))
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+            }
+        ) {
             SettingsScreen(
                 onNavigateToHabits = {
                     navController.navigate(Screen.Habits.route)
@@ -192,9 +261,7 @@ fun FormaNavGraph(
                 onNavigateToStats = {
                     navController.navigate(Screen.Analysis.route)
                 },
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
+                onNavigateBack = null
             )
         }
 

@@ -100,6 +100,9 @@ fun BuildHabitFields(
     val colors = FormaTheme.colors
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
+    val labelTint = remember(accentColor, colors.isDark) {
+        if (!colors.isDark && accentColor.luminance() > 0.42f) Color(0xFF527038) else accentColor
+    }
 
     var showTimePicker by remember { mutableStateOf(false) }
     var newSubtaskText by remember { mutableStateOf("") }
@@ -118,7 +121,7 @@ fun BuildHabitFields(
                 text = "TIME OF DAY",
                 style = FormaTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = accentColor,
+                color = labelTint,
                 letterSpacing = 1.2.sp,
                 fontSize = 10.5.sp
             )
@@ -158,7 +161,7 @@ fun BuildHabitFields(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = label,
-                                tint = if (isSelected) accentColor else colors.textTertiary,
+                                tint = if (isSelected) labelTint else colors.textTertiary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.height(3.dp))
@@ -166,7 +169,7 @@ fun BuildHabitFields(
                                 text = label,
                                 style = FormaTheme.typography.labelSmall,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) accentColor else colors.textSecondary,
+                                color = if (isSelected) labelTint else colors.textSecondary,
                                 fontSize = 10.5.sp
                             )
                         }
@@ -181,7 +184,7 @@ fun BuildHabitFields(
                 text = "ENERGY PROFILE",
                 style = FormaTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = accentColor,
+                color = labelTint,
                 letterSpacing = 1.2.sp,
                 fontSize = 10.5.sp
             )
@@ -220,7 +223,7 @@ fun BuildHabitFields(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = label,
-                                tint = if (isSelected) accentColor else colors.textTertiary,
+                                tint = if (isSelected) labelTint else colors.textTertiary,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
@@ -228,7 +231,7 @@ fun BuildHabitFields(
                                 text = label,
                                 style = FormaTheme.typography.labelSmall,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) accentColor else colors.textSecondary,
+                                color = if (isSelected) labelTint else colors.textSecondary,
                                 fontSize = 11.sp
                             )
                         }
@@ -259,7 +262,7 @@ fun BuildHabitFields(
                     text = "REPEAT DAYS",
                     style = FormaTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = accentColor,
+                    color = labelTint,
                     letterSpacing = 1.2.sp,
                     fontSize = 10.5.sp
                 )
@@ -268,7 +271,7 @@ fun BuildHabitFields(
                     Text(
                         text = "Every Day",
                         style = FormaTheme.typography.labelSmall,
-                        color = accentColor,
+                        color = labelTint,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -308,7 +311,7 @@ fun BuildHabitFields(
                         label = "day_bg"
                     )
                     val dayTextColor = if (isSelected) {
-                        if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                        if (accentColor.luminance() > 0.42f) Color(0xFF1A2416) else Color.White
                     } else colors.textPrimary
 
                     Box(
@@ -363,7 +366,7 @@ fun BuildHabitFields(
                         text = "RITUAL REMINDER",
                         style = FormaTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = accentColor,
+                        color = labelTint,
                         letterSpacing = 1.2.sp,
                         fontSize = 10.5.sp
                     )
@@ -395,45 +398,45 @@ fun BuildHabitFields(
                 Spacer(modifier = Modifier.height(12.dp))
                 val timeStr = String.format(Locale.getDefault(), "%02d:%02d", reminderHour, reminderMinute)
 
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(colors.surfaceVariant.copy(alpha = 0.55f))
-                        .border(1.dp, colors.border.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .border(1.dp, accentColor.copy(alpha = 0.38f), RoundedCornerShape(16.dp))
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             showTimePicker = true
                         }
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.AccessTime,
                             contentDescription = "Time",
-                            tint = accentColor,
+                            tint = labelTint,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Scheduled at $timeStr",
-                            style = FormaTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            text = timeStr,
+                            style = FormaTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,
-                            fontSize = 13.sp
+                            fontSize = 16.sp
+                        )
+                        Text(
+                            text = "· Tap to change",
+                            style = FormaTheme.typography.labelSmall,
+                            color = labelTint,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp
                         )
                     }
-
-                    Text(
-                        text = "Change",
-                        style = FormaTheme.typography.labelSmall,
-                        color = accentColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
                 }
             }
         }
@@ -441,7 +444,7 @@ fun BuildHabitFields(
 
     Spacer(modifier = Modifier.height(14.dp))
 
-    // 4. Micro-Steps Checklist Card
+    // 4. Redesigned Micro-Steps Flow Sequence Card
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -450,250 +453,234 @@ fun BuildHabitFields(
             .border(1.dp, colors.border.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
             .padding(16.dp)
     ) {
+        val onAccentInk = if (accentColor.luminance() > 0.5f) Color(0xFF1A2416) else Color.White
         Column {
-            Text(
-                text = "MICRO-STEPS CHECKLIST",
-                style = FormaTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = accentColor,
-                letterSpacing = 1.2.sp,
-                fontSize = 10.5.sp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "MICRO-STEPS FLOW",
+                    style = FormaTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = labelTint,
+                    letterSpacing = 1.2.sp,
+                    fontSize = 10.5.sp
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(accentColor.copy(alpha = 0.14f))
+                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = if (subtasks.isEmpty()) "Optional" else "${subtasks.size} steps",
+                        style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = labelTint,
+                        fontSize = 10.sp
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Break down resistance with small, frictionless entry actions.",
+                text = "Sequence frictionless starter actions along a step track.",
                 style = FormaTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 fontSize = 12.sp
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            subtasks.forEach { subtask ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onToggleSubtask(subtask.id)
-                            }
-                    ) {
-                        Box(
+            if (subtasks.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    subtasks.forEachIndexed { idx, subtask ->
+                        val isLast = idx == subtasks.lastIndex
+                        Row(
                             modifier = Modifier
-                                .size(22.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(
-                                    if (subtask.completed) accentColor else colors.surfaceVariant
-                                )
-                                .border(
-                                    1.dp,
-                                    if (subtask.completed) accentColor else colors.border,
-                                    RoundedCornerShape(6.dp)
-                                ),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (subtask.completed) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = "Completed",
-                                    tint = if (accentColor.luminance() > 0.55f) Color(0xFF111111) else Color.White,
-                                    modifier = Modifier.size(14.dp)
+                            // Orbital Step Node + Rail
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.width(26.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(if (subtask.completed) accentColor else accentColor.copy(alpha = 0.14f))
+                                        .border(
+                                            1.dp,
+                                            if (subtask.completed) accentColor else accentColor.copy(alpha = 0.45f),
+                                            CircleShape
+                                        )
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onToggleSubtask(subtask.id)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (subtask.completed) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = "Completed",
+                                            tint = onAccentInk,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                    } else {
+                                        Text(
+                                            text = String.format(Locale.getDefault(), "%02d", idx + 1),
+                                            style = FormaTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            fontWeight = FontWeight.Bold,
+                                            color = labelTint,
+                                            fontSize = 9.sp
+                                        )
+                                    }
+                                }
+                                if (!isLast) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.5.dp)
+                                            .height(12.dp)
+                                            .background(accentColor.copy(alpha = 0.35f))
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.surfaceVariant.copy(alpha = 0.48f))
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onToggleSubtask(subtask.id)
+                                    }
+                                    .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = subtask.title,
+                                    style = FormaTheme.typography.bodyMedium,
+                                    color = if (subtask.completed) colors.textTertiary else colors.textPrimary,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onRemoveSubtask(subtask.id)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Remove",
+                                        tint = colors.textTertiary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
                             }
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            // Sleek Pill Step Composer
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceVariant.copy(alpha = 0.55f))
+                    .border(0.85.dp, colors.border.copy(alpha = 0.45f), CircleShape)
+                    .padding(start = 16.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    if (newSubtaskText.isEmpty()) {
                         Text(
-                            text = subtask.title,
-                            style = FormaTheme.typography.bodyMedium,
-                            color = if (subtask.completed) colors.textTertiary else colors.textPrimary,
+                            text = "Add next micro-step...",
+                            style = FormaTheme.typography.bodySmall,
+                            color = colors.textTertiary,
                             fontSize = 13.sp
                         )
                     }
-
-                    IconButton(
-                        onClick = { onRemoveSubtask(subtask.id) },
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Remove",
-                            tint = colors.textTertiary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Add new subtask field
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surfaceVariant.copy(alpha = 0.5f))
-                    .border(1.dp, colors.border.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (newSubtaskText.isEmpty()) {
-                            Text(
-                                text = "Add 2-minute starter step...",
-                                style = FormaTheme.typography.bodySmall,
-                                color = colors.textTertiary,
-                                fontSize = 13.sp
-                            )
-                        }
-                        BasicTextField(
-                            value = newSubtaskText,
-                            onValueChange = { newSubtaskText = it },
-                            singleLine = true,
-                            cursorBrush = SolidColor(accentColor),
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Sentences,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onDone = {
-                                    if (newSubtaskText.isNotBlank()) {
-                                        onAddSubtask(newSubtaskText)
-                                        newSubtaskText = ""
-                                        focusManager.clearFocus()
-                                    }
+                    BasicTextField(
+                        value = newSubtaskText,
+                        onValueChange = { newSubtaskText = it },
+                        singleLine = true,
+                        cursorBrush = SolidColor(accentColor),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (newSubtaskText.isNotBlank()) {
+                                    onAddSubtask(newSubtaskText)
+                                    newSubtaskText = ""
+                                    focusManager.clearFocus()
                                 }
-                            ),
-                            textStyle = FormaTheme.typography.bodySmall.copy(
-                                color = colors.textPrimary,
-                                fontSize = 13.sp,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    if (newSubtaskText.isNotBlank()) {
-                        IconButton(
-                            onClick = {
-                                onAddSubtask(newSubtaskText)
-                                newSubtaskText = ""
-                                focusManager.clearFocus()
-                            },
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = "Add step",
-                                tint = accentColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                            }
+                        ),
+                        textStyle = FormaTheme.typography.bodySmall.copy(
+                            color = colors.textPrimary,
+                            fontSize = 13.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-            }
-        }
-    }
 
-    Spacer(modifier = Modifier.height(14.dp))
-
-    // 6. Seasonal Wintering Card
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.border.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
-            .padding(16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(if (newSubtaskText.isNotBlank()) accentColor else colors.border.copy(alpha = 0.45f))
+                        .clickable(enabled = newSubtaskText.isNotBlank()) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onAddSubtask(newSubtaskText)
+                            newSubtaskText = ""
+                            focusManager.clearFocus()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
-                        imageVector = Icons.Rounded.AcUnit,
-                        contentDescription = "Wintering",
-                        tint = accentColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "SEASONAL WINTERING",
-                        style = FormaTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor,
-                        letterSpacing = 1.2.sp,
-                        fontSize = 10.5.sp
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Add step",
+                        tint = if (newSubtaskText.isNotBlank()) onAccentInk else colors.textTertiary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Pause this habit guilt-free during vacations or recovery periods.",
-                    style = FormaTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    fontSize = 12.sp
-                )
             }
-
-            Switch(
-                checked = isWintering,
-                onCheckedChange = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onWinteringChange(it)
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.surface,
-                    checkedTrackColor = accentColor,
-                    uncheckedThumbColor = colors.textTertiary,
-                    uncheckedTrackColor = colors.surfaceVariant
-                )
-            )
         }
     }
 
-    // Time Picker Dialog
+    // Centered Unique Architectural Time Picker Dialog
     if (showTimePicker) {
-        val timePickerState = rememberTimePickerState(
+        FormaTimePickerDialog(
             initialHour = reminderHour,
             initialMinute = reminderMinute,
-            is24Hour = true
+            accentColor = accentColor,
+            title = "Ritual Time",
+            onDismiss = { showTimePicker = false },
+            onConfirm = { h, m ->
+                onReminderTimeChange(h, m)
+                showTimePicker = false
+            }
         )
-        DatePickerDialog(
-            onDismissRequest = { showTimePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onReminderTimeChange(timePickerState.hour, timePickerState.minute)
-                        showTimePicker = false
-                    }
-                ) {
-                    Text("Confirm", color = accentColor, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text("Cancel", color = colors.textSecondary)
-                }
-            }
-        ) {
-            Box(modifier = Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
-                TimeInput(state = timePickerState)
-            }
-        }
     }
 }
 
